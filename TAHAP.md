@@ -3,7 +3,7 @@
 **Produk:** Sistem Informasi Administrasi Sekolah (SIAS)  
 **Versi roadmap:** 1.0  
 **Acuan utama:** `PRD.md`  
-**Status:** Rencana pengembangan
+**Status:** Tahap 2 selesai; tahap berikutnya belum dimulai
 
 ---
 
@@ -142,55 +142,55 @@ Membuat pengelolaan akun, peran, profil sekolah, dan data induk utama.
 ### Pekerjaan
 
 **Pengguna dan hak akses**
-- [ ] Buat data peran.
-- [ ] Buat pengelolaan pengguna.
-- [ ] Buat penetapan peran pengguna.
-- [ ] Batasi halaman berdasarkan hak akses.
-- [ ] Batasi API berdasarkan hak akses.
-- [ ] Buat status aktif/nonaktif pengguna.
+- [x] Buat data peran.
+- [x] Buat pengelolaan pengguna.
+- [x] Buat penetapan peran pengguna.
+- [x] Batasi halaman berdasarkan hak akses.
+- [x] Batasi API berdasarkan hak akses.
+- [x] Buat status aktif/nonaktif pengguna.
 
 **Profil sekolah**
-- [ ] Buat halaman profil sekolah.
-- [ ] Simpan nama, NPSN, alamat, logo, dan kontak.
-- [ ] Buat validasi data profil.
+- [x] Buat halaman profil sekolah.
+- [x] Simpan nama, NPSN, alamat, logo, dan kontak.
+- [x] Buat validasi data profil.
 
 **Data siswa dan wali**
-- [ ] Buat daftar siswa.
-- [ ] Buat formulir tambah dan ubah siswa.
-- [ ] Buat detail siswa.
-- [ ] Buat pencarian dan filter siswa.
-- [ ] Buat status siswa.
-- [ ] Buat data orang tua/wali.
-- [ ] Hubungkan siswa dengan satu atau lebih wali.
-- [ ] Buat mekanisme arsip siswa.
-- [ ] Validasi NIS/NISN dan identitas lain sesuai kebutuhan.
+- [x] Buat daftar siswa.
+- [x] Buat formulir tambah dan ubah siswa.
+- [x] Buat detail siswa.
+- [x] Buat pencarian dan filter siswa.
+- [x] Buat status siswa.
+- [x] Buat data orang tua/wali.
+- [x] Hubungkan siswa dengan satu atau lebih wali.
+- [x] Buat mekanisme arsip siswa.
+- [x] Validasi NIS/NISN dan identitas lain sesuai kebutuhan.
 
 **Data guru/pegawai**
-- [ ] Buat daftar guru/pegawai.
-- [ ] Buat formulir tambah dan ubah.
-- [ ] Buat detail guru/pegawai.
-- [ ] Kelola jabatan, mata pelajaran, kontak, dan status kepegawaian.
+- [x] Buat daftar guru/pegawai.
+- [x] Buat formulir tambah dan ubah.
+- [x] Buat detail guru/pegawai.
+- [x] Kelola jabatan, mata pelajaran, kontak, dan status kepegawaian.
 
 **Data kelas**
-- [ ] Buat daftar kelas.
-- [ ] Buat formulir kelas.
-- [ ] Atur wali kelas.
-- [ ] Atur kapasitas dan ruangan.
-- [ ] Tampilkan jumlah siswa.
-- [ ] Buat riwayat penempatan siswa pada kelas.
+- [x] Buat daftar kelas.
+- [x] Buat formulir kelas.
+- [x] Atur wali kelas.
+- [x] Atur kapasitas dan ruangan.
+- [x] Tampilkan jumlah siswa.
+- [x] Buat riwayat penempatan siswa pada kelas.
 
 **Data akademik dasar**
-- [ ] Buat pengelolaan tahun ajaran.
-- [ ] Buat pengelolaan mata pelajaran.
+- [x] Buat pengelolaan tahun ajaran.
+- [x] Buat pengelolaan mata pelajaran.
 
 ### Kriteria selesai
 
-- [ ] CRUD data master berfungsi.
-- [ ] Pencarian dan filter berfungsi.
-- [ ] Validasi mencegah data penting ganda.
-- [ ] Relasi siswa, wali, kelas, dan guru tersimpan benar.
-- [ ] Pengguna hanya dapat mengakses fitur sesuai hak akses.
-- [ ] Data yang diarsipkan tetap dapat ditelusuri.
+- [x] CRUD data master berfungsi.
+- [x] Pencarian dan filter berfungsi.
+- [x] Validasi mencegah data penting ganda.
+- [x] Relasi siswa, wali, kelas, dan guru tersimpan benar.
+- [x] Pengguna hanya dapat mengakses fitur sesuai hak akses.
+- [x] Data yang diarsipkan tetap dapat ditelusuri.
 
 ---
 

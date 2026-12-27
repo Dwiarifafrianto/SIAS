@@ -11,7 +11,27 @@ type GlobalWithSiasDatabase = typeof globalThis & {
 };
 
 const globalForSias = globalThis as GlobalWithSiasDatabase;
-const currentSchemaVersion = 1;
+const currentSchemaVersion = 2;
+
+const hakAkses = [
+  ["sekolah.baca", "Melihat profil sekolah"],
+  ["sekolah.ubah", "Mengubah profil sekolah"],
+  ["pengguna.baca", "Melihat pengguna"],
+  ["pengguna.ubah", "Mengelola pengguna"],
+  ["peran.baca", "Melihat peran dan hak akses"],
+  ["siswa.baca", "Melihat data siswa"],
+  ["siswa.ubah", "Mengelola data siswa"],
+  ["orang_tua.baca", "Melihat data orang tua/wali"],
+  ["orang_tua.ubah", "Mengelola data orang tua/wali"],
+  ["guru.baca", "Melihat data guru/pegawai"],
+  ["guru.ubah", "Mengelola data guru/pegawai"],
+  ["kelas.baca", "Melihat data kelas"],
+  ["kelas.ubah", "Mengelola data kelas"],
+  ["tahun_ajaran.baca", "Melihat tahun ajaran"],
+  ["tahun_ajaran.ubah", "Mengelola tahun ajaran"],
+  ["mata_pelajaran.baca", "Melihat mata pelajaran"],
+  ["mata_pelajaran.ubah", "Mengelola mata pelajaran"],
+] as const;
 
 function initialAdminCredentials() {
   const isProduction = process.env.NODE_ENV === "production";
@@ -110,7 +130,7 @@ async function migrateToVersionOne(database: DatabaseSync) {
         process.env.NODE_ENV === "production" ? 0 : 1,
       );
 
-    database.exec(`PRAGMA user_version = ${currentSchemaVersion}`);
+    database.exec("PRAGMA user_version = 1");
     database.exec("COMMIT");
   } catch (error) {
     database.exec("ROLLBACK");
@@ -131,6 +151,377 @@ async function migrateToVersionOne(database: DatabaseSync) {
   }
 }
 
+async function migrateToVersionTwo(database: DatabaseSync) {
+  database.exec("BEGIN IMMEDIATE");
+  try {
+    database.exec(`
+      ALTER TABLE sekolah ADD COLUMN email TEXT;
+      ALTER TABLE sekolah ADD COLUMN logo TEXT;
+      ALTER TABLE peran ADD COLUMN deskripsi TEXT NOT NULL DEFAULT '';
+
+      CREATE TABLE izin (
+        id INTEGER PRIMARY KEY,
+        kode TEXT NOT NULL UNIQUE,
+        nama TEXT NOT NULL
+      );
+
+      CREATE TABLE peran_izin (
+        peran_id INTEGER NOT NULL REFERENCES peran(id) ON DELETE CASCADE,
+        izin_id INTEGER NOT NULL REFERENCES izin(id) ON DELETE CASCADE,
+        PRIMARY KEY (peran_id, izin_id)
+      );
+
+      CREATE TABLE orang_tua (
+        id INTEGER PRIMARY KEY,
+        nama TEXT NOT NULL,
+        nik TEXT UNIQUE,
+        email TEXT,
+        telepon TEXT,
+        alamat TEXT,
+        is_demo INTEGER NOT NULL DEFAULT 0 CHECK (is_demo IN (0, 1)),
+        diarsipkan_pada TEXT,
+        dibuat_pada TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        diperbarui_pada TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+      );
+
+      CREATE TABLE siswa (
+        id INTEGER PRIMARY KEY,
+        id_internal TEXT NOT NULL UNIQUE,
+        nis TEXT NOT NULL UNIQUE,
+        nisn TEXT UNIQUE,
+        nama TEXT NOT NULL,
+        jenis_kelamin TEXT NOT NULL CHECK (jenis_kelamin IN ('L', 'P')),
+        tempat_lahir TEXT,
+        tanggal_lahir TEXT,
+        alamat TEXT,
+        status TEXT NOT NULL DEFAULT 'aktif'
+          CHECK (status IN ('aktif', 'lulus', 'pindah', 'keluar')),
+        is_demo INTEGER NOT NULL DEFAULT 0 CHECK (is_demo IN (0, 1)),
+        diarsipkan_pada TEXT,
+        dibuat_pada TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        diperbarui_pada TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+      );
+
+      CREATE TABLE siswa_orang_tua (
+        siswa_id INTEGER NOT NULL REFERENCES siswa(id) ON DELETE CASCADE,
+        orang_tua_id INTEGER NOT NULL REFERENCES orang_tua(id) ON DELETE RESTRICT,
+        hubungan TEXT NOT NULL CHECK (hubungan IN ('Ayah', 'Ibu', 'Wali')),
+        utama INTEGER NOT NULL DEFAULT 0 CHECK (utama IN (0, 1)),
+        PRIMARY KEY (siswa_id, orang_tua_id)
+      );
+
+      CREATE UNIQUE INDEX siswa_satu_wali_utama_idx
+        ON siswa_orang_tua(siswa_id) WHERE utama = 1;
+
+      CREATE TABLE jabatan (
+        id INTEGER PRIMARY KEY,
+        nama TEXT NOT NULL UNIQUE COLLATE NOCASE
+      );
+
+      CREATE TABLE guru (
+        id INTEGER PRIMARY KEY,
+        nip TEXT UNIQUE,
+        nama TEXT NOT NULL,
+        jabatan_id INTEGER REFERENCES jabatan(id) ON DELETE SET NULL,
+        email TEXT,
+        telepon TEXT,
+        alamat TEXT,
+        status TEXT NOT NULL DEFAULT 'aktif'
+          CHECK (status IN ('aktif', 'nonaktif')),
+        is_demo INTEGER NOT NULL DEFAULT 0 CHECK (is_demo IN (0, 1)),
+        diarsipkan_pada TEXT,
+        dibuat_pada TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        diperbarui_pada TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+      );
+
+      CREATE TABLE tahun_ajaran (
+        id INTEGER PRIMARY KEY,
+        nama TEXT NOT NULL UNIQUE,
+        mulai_pada TEXT NOT NULL,
+        selesai_pada TEXT NOT NULL,
+        aktif INTEGER NOT NULL DEFAULT 0 CHECK (aktif IN (0, 1)),
+        is_demo INTEGER NOT NULL DEFAULT 0 CHECK (is_demo IN (0, 1)),
+        dibuat_pada TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        diperbarui_pada TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        CHECK (mulai_pada < selesai_pada)
+      );
+
+      CREATE UNIQUE INDEX tahun_ajaran_satu_aktif_idx
+        ON tahun_ajaran(aktif) WHERE aktif = 1;
+
+      CREATE TABLE mata_pelajaran (
+        id INTEGER PRIMARY KEY,
+        kode TEXT NOT NULL UNIQUE,
+        nama TEXT NOT NULL UNIQUE,
+        deskripsi TEXT,
+        aktif INTEGER NOT NULL DEFAULT 1 CHECK (aktif IN (0, 1)),
+        is_demo INTEGER NOT NULL DEFAULT 0 CHECK (is_demo IN (0, 1)),
+        dibuat_pada TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        diperbarui_pada TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+      );
+
+      CREATE TABLE guru_mata_pelajaran (
+        guru_id INTEGER NOT NULL REFERENCES guru(id) ON DELETE CASCADE,
+        mata_pelajaran_id INTEGER NOT NULL REFERENCES mata_pelajaran(id) ON DELETE RESTRICT,
+        PRIMARY KEY (guru_id, mata_pelajaran_id)
+      );
+
+      CREATE TABLE kelas (
+        id INTEGER PRIMARY KEY,
+        nama TEXT NOT NULL UNIQUE,
+        tingkat INTEGER NOT NULL CHECK (tingkat BETWEEN 1 AND 12),
+        wali_kelas_id INTEGER REFERENCES guru(id) ON DELETE SET NULL,
+        kapasitas INTEGER NOT NULL CHECK (kapasitas > 0),
+        ruangan TEXT,
+        is_demo INTEGER NOT NULL DEFAULT 0 CHECK (is_demo IN (0, 1)),
+        diarsipkan_pada TEXT,
+        dibuat_pada TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        diperbarui_pada TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+      );
+
+      CREATE TABLE anggota_kelas (
+        id INTEGER PRIMARY KEY,
+        siswa_id INTEGER NOT NULL REFERENCES siswa(id) ON DELETE RESTRICT,
+        kelas_id INTEGER NOT NULL REFERENCES kelas(id) ON DELETE RESTRICT,
+        tahun_ajaran_id INTEGER NOT NULL REFERENCES tahun_ajaran(id) ON DELETE RESTRICT,
+        mulai_pada TEXT NOT NULL,
+        selesai_pada TEXT,
+        dibuat_pada TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        CHECK (selesai_pada IS NULL OR mulai_pada < selesai_pada)
+      );
+
+      CREATE UNIQUE INDEX anggota_kelas_aktif_per_tahun_idx
+        ON anggota_kelas(siswa_id, tahun_ajaran_id)
+        WHERE selesai_pada IS NULL;
+
+      CREATE INDEX siswa_nama_idx ON siswa(nama);
+      CREATE INDEX orang_tua_nama_idx ON orang_tua(nama);
+      CREATE INDEX guru_nama_idx ON guru(nama);
+      CREATE INDEX kelas_tingkat_idx ON kelas(tingkat);
+    `);
+
+    const insertRole = database.prepare(
+      "INSERT INTO peran (kode, nama, deskripsi) VALUES (?, ?, ?)",
+    );
+    const roles = [
+      ["operator", "Operator sekolah", "Mengelola administrasi dan data master."],
+      ["guru", "Guru", "Akses akademik sesuai penugasan."],
+      ["kepala_sekolah", "Kepala sekolah", "Melihat monitoring dan laporan."],
+      ["bendahara", "Bendahara", "Mengelola administrasi pembayaran."],
+      ["orang_tua", "Orang tua/wali", "Akses portal orang tua jika tersedia."],
+    ] as const;
+    for (const role of roles) {
+      insertRole.run(...role);
+    }
+    database
+      .prepare("UPDATE peran SET deskripsi = ? WHERE kode = 'administrator'")
+      .run("Mengelola seluruh aplikasi dan konfigurasi.");
+
+    const insertPermission = database.prepare(
+      "INSERT INTO izin (kode, nama) VALUES (?, ?)",
+    );
+    for (const permission of hakAkses) {
+      insertPermission.run(...permission);
+    }
+
+    const adminRole = database
+      .prepare("SELECT id FROM peran WHERE kode = 'administrator'")
+      .get();
+    const operatorRole = database
+      .prepare("SELECT id FROM peran WHERE kode = 'operator'")
+      .get();
+    const principalRole = database
+      .prepare("SELECT id FROM peran WHERE kode = 'kepala_sekolah'")
+      .get();
+
+    if (
+      typeof adminRole?.id !== "number" ||
+      typeof operatorRole?.id !== "number" ||
+      typeof principalRole?.id !== "number"
+    ) {
+      throw new Error("Gagal membuat peran awal untuk SIAS.");
+    }
+
+    const permissionIds = new Map<string, number>();
+    for (const row of database
+      .prepare("SELECT id, kode FROM izin")
+      .all()) {
+      if (typeof row.id === "number" && typeof row.kode === "string") {
+        permissionIds.set(row.kode, row.id);
+      }
+    }
+
+    const grantPermission = database.prepare(
+      "INSERT INTO peran_izin (peran_id, izin_id) VALUES (?, ?)",
+    );
+    for (const permission of hakAkses) {
+      const permissionId = permissionIds.get(permission[0]);
+      if (!permissionId) {
+        throw new Error(`Hak akses ${permission[0]} tidak ditemukan.`);
+      }
+      grantPermission.run(adminRole.id, permissionId);
+    }
+
+    const permissionGroups = [
+      "siswa",
+      "orang_tua",
+      "guru",
+      "kelas",
+      "tahun_ajaran",
+      "mata_pelajaran",
+    ];
+    for (const group of permissionGroups) {
+      for (const action of ["baca", "ubah"]) {
+        const permissionId = permissionIds.get(`${group}.${action}`);
+        if (!permissionId) {
+          throw new Error(`Hak akses ${group}.${action} tidak ditemukan.`);
+        }
+        grantPermission.run(operatorRole.id, permissionId);
+        if (action === "baca") {
+          grantPermission.run(principalRole.id, permissionId);
+        }
+      }
+    }
+    for (const key of ["sekolah.baca", "peran.baca"]) {
+      const permissionId = permissionIds.get(key);
+      if (!permissionId) {
+        throw new Error(`Hak akses ${key} tidak ditemukan.`);
+      }
+      grantPermission.run(principalRole.id, permissionId);
+    }
+
+    const insertPosition = database.prepare(
+      "INSERT INTO jabatan (nama) VALUES (?)",
+    );
+    insertPosition.run("Guru");
+    insertPosition.run("Kepala sekolah");
+    insertPosition.run("Tenaga kependidikan");
+
+    const insertSubject = database.prepare(
+      "INSERT INTO mata_pelajaran (kode, nama, deskripsi, is_demo) VALUES (?, ?, ?, 1)",
+    );
+    insertSubject.run("DEMO-BIN", "Bahasa Indonesia", "Mata pelajaran contoh.");
+    insertSubject.run("DEMO-MAT", "Matematika", "Mata pelajaran contoh.");
+
+    database
+      .prepare(
+        "INSERT INTO tahun_ajaran (nama, mulai_pada, selesai_pada, aktif, is_demo) VALUES (?, ?, ?, 1, 1)",
+      )
+      .run("2026/2027", "2026-07-01", "2027-06-30");
+
+    const insertGuardian = database.prepare(
+      "INSERT INTO orang_tua (nama, email, telepon, alamat, is_demo) VALUES (?, ?, ?, ?, 1)",
+    );
+    insertGuardian.run(
+      "Dewi Putri",
+      "dewi.demo@example.test",
+      "081200000001",
+      "Alamat demo SIAS",
+    );
+    insertGuardian.run(
+      "Hendra Putra",
+      "hendra.demo@example.test",
+      "081200000002",
+      "Alamat demo SIAS",
+    );
+
+    const insertTeacher = database.prepare(
+      `INSERT INTO guru (nip, nama, jabatan_id, email, telepon, alamat, is_demo)
+       VALUES (?, ?, (SELECT id FROM jabatan WHERE nama = ?), ?, ?, ?, 1)`,
+    );
+    insertTeacher.run(
+      "DEMO-GURU-001",
+      "Budi Santoso",
+      "Guru",
+      "budi.demo@example.test",
+      "081200000003",
+      "Alamat demo SIAS",
+    );
+    insertTeacher.run(
+      "DEMO-GURU-002",
+      "Siti Rahmawati",
+      "Guru",
+      "siti.demo@example.test",
+      "081200000004",
+      "Alamat demo SIAS",
+    );
+
+    const insertTeacherSubject = database.prepare(
+      `INSERT INTO guru_mata_pelajaran (guru_id, mata_pelajaran_id)
+       VALUES (
+         (SELECT id FROM guru WHERE nip = ?),
+         (SELECT id FROM mata_pelajaran WHERE kode = ?)
+       )`,
+    );
+    insertTeacherSubject.run("DEMO-GURU-001", "DEMO-BIN");
+    insertTeacherSubject.run("DEMO-GURU-002", "DEMO-MAT");
+
+    const insertStudent = database.prepare(
+      `INSERT INTO siswa
+         (id_internal, nis, nisn, nama, jenis_kelamin, tempat_lahir, tanggal_lahir, alamat, is_demo)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+    );
+    insertStudent.run(
+      randomBytes(16).toString("hex"),
+      "DEMO-001",
+      "0000000001",
+      "Nadia Putri",
+      "P",
+      "Bandung",
+      "2012-04-12",
+      "Alamat demo SIAS",
+    );
+    insertStudent.run(
+      randomBytes(16).toString("hex"),
+      "DEMO-002",
+      null,
+      "Rafi Pratama",
+      "L",
+      "Bandung",
+      "2012-08-20",
+      "Alamat demo SIAS",
+    );
+
+    const insertGuardianLink = database.prepare(
+      `INSERT INTO siswa_orang_tua (siswa_id, orang_tua_id, hubungan, utama)
+       VALUES (
+         (SELECT id FROM siswa WHERE nis = ?),
+         (SELECT id FROM orang_tua WHERE email = ?),
+         ?, ?
+       )`,
+    );
+    insertGuardianLink.run("DEMO-001", "dewi.demo@example.test", "Ibu", 1);
+    insertGuardianLink.run("DEMO-001", "hendra.demo@example.test", "Ayah", 0);
+    insertGuardianLink.run("DEMO-002", "hendra.demo@example.test", "Ayah", 1);
+
+    const insertClass = database.prepare(
+      `INSERT INTO kelas (nama, tingkat, wali_kelas_id, kapasitas, ruangan, is_demo)
+       VALUES (?, ?, (SELECT id FROM guru WHERE nip = ?), ?, ?, 1)`,
+    );
+    insertClass.run("VII A", 7, "DEMO-GURU-001", 32, "Ruang A");
+    insertClass.run("VII B", 7, "DEMO-GURU-002", 32, "Ruang B");
+
+    const insertMembership = database.prepare(
+      `INSERT INTO anggota_kelas
+         (siswa_id, kelas_id, tahun_ajaran_id, mulai_pada)
+       VALUES (
+         (SELECT id FROM siswa WHERE nis = ?),
+         (SELECT id FROM kelas WHERE nama = ?),
+         (SELECT id FROM tahun_ajaran WHERE nama = ?),
+         '2026-07-01'
+       )`,
+    );
+    insertMembership.run("DEMO-001", "VII A", "2026/2027");
+    insertMembership.run("DEMO-002", "VII B", "2026/2027");
+
+    database.exec(`PRAGMA user_version = 2`);
+    database.exec("COMMIT");
+  } catch (error) {
+    database.exec("ROLLBACK");
+    throw error;
+  }
+}
+
 async function initializeDatabase() {
   const dataDirectory = path.join(process.cwd(), "data");
   await mkdir(dataDirectory, { recursive: true });
@@ -139,7 +530,7 @@ async function initializeDatabase() {
   database.exec("PRAGMA foreign_keys = ON");
 
   const versionRow = database.prepare("PRAGMA user_version").get();
-  const schemaVersion = Number(versionRow?.user_version ?? 0);
+  let schemaVersion = Number(versionRow?.user_version ?? 0);
 
   if (schemaVersion > currentSchemaVersion) {
     database.close();
@@ -150,6 +541,11 @@ async function initializeDatabase() {
 
   if (schemaVersion === 0) {
     await migrateToVersionOne(database);
+    schemaVersion = 1;
+  }
+
+  if (schemaVersion === 1) {
+    await migrateToVersionTwo(database);
   }
 
   return database;

@@ -2,6 +2,7 @@ import "server-only";
 
 import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
+import type { DatabaseSync } from "node:sqlite";
 import bcrypt from "bcryptjs";
 import { getDatabase } from "@/lib/db";
 
@@ -13,6 +14,7 @@ export type AuthenticatedUser = {
   nama: string;
   email: string;
   peran: string;
+  izin: string[];
 };
 
 function hashToken(token: string) {
@@ -21,6 +23,7 @@ function hashToken(token: string) {
 
 function readAuthenticatedUser(
   row: Record<string, unknown> | undefined,
+  izin: string[],
 ): AuthenticatedUser | null {
   if (!row) {
     return null;
@@ -36,14 +39,32 @@ function readAuthenticatedUser(
     throw new Error("The authenticated user record has an invalid shape.");
   }
 
-  return { id, nama, email, peran };
+  return { id, nama, email, peran, izin };
+}
+
+function getRolePermissions(database: DatabaseSync, peranId: number) {
+  return database
+    .prepare(
+      `SELECT izin.kode
+       FROM peran_izin
+       JOIN izin ON izin.id = peran_izin.izin_id
+       WHERE peran_izin.peran_id = ?
+       ORDER BY izin.kode`,
+    )
+    .all(peranId)
+    .map((row) => {
+      if (typeof row.kode !== "string") {
+        throw new Error("The permission record has an invalid shape.");
+      }
+      return row.kode;
+    });
 }
 
 export async function authenticateCredentials(email: string, password: string) {
   const database = await getDatabase();
   const row = database
     .prepare(
-      `SELECT pengguna.id, pengguna.nama, pengguna.email,
+      `SELECT pengguna.id, pengguna.nama, pengguna.email, pengguna.peran_id,
               pengguna.password_hash, pengguna.aktif, peran.nama AS peran
        FROM pengguna
        JOIN peran ON peran.id = pengguna.peran_id
@@ -59,7 +80,11 @@ export async function authenticateCredentials(email: string, password: string) {
     return null;
   }
 
-  return readAuthenticatedUser(row);
+  if (typeof row.peran_id !== "number") {
+    throw new Error("The user role record has an invalid shape.");
+  }
+
+  return readAuthenticatedUser(row, getRolePermissions(database, row.peran_id));
 }
 
 export async function createSession(penggunaId: number) {
@@ -93,7 +118,8 @@ export async function getUserForSession(token?: string) {
 
   const row = database
     .prepare(
-      `SELECT pengguna.id, pengguna.nama, pengguna.email, peran.nama AS peran
+      `SELECT pengguna.id, pengguna.nama, pengguna.email, pengguna.peran_id,
+              peran.nama AS peran
        FROM sesi
        JOIN pengguna ON pengguna.id = sesi.pengguna_id
        JOIN peran ON peran.id = pengguna.peran_id
@@ -107,7 +133,11 @@ export async function getUserForSession(token?: string) {
     return null;
   }
 
-  return readAuthenticatedUser(row);
+  if (typeof row.peran_id !== "number") {
+    throw new Error("The session user role record has an invalid shape.");
+  }
+
+  return readAuthenticatedUser(row, getRolePermissions(database, row.peran_id));
 }
 
 export async function getCurrentUser() {
@@ -132,4 +162,8 @@ export function sessionCookieOptions(expiresAt: Date) {
     path: "/",
     expires: expiresAt,
   };
+}
+
+export function hasPermission(user: AuthenticatedUser, permission: string) {
+  return user.izin.includes(permission);
 }

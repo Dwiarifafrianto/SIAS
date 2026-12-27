@@ -1,16 +1,121 @@
 import Link from "next/link";
-import { House, School } from "lucide-react";
+import {
+  BookOpen,
+  Building2,
+  CalendarDays,
+  House,
+  School,
+  Users,
+  UserRound,
+  UserRoundCog,
+  UsersRound,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import type { AuthenticatedUser } from "@/lib/auth";
 import { LogoutButton } from "@/components/admin/logout-button";
 import { MobileNavigation } from "@/components/admin/mobile-navigation";
 
+type NavigationItem = {
+  href: string;
+  label: string;
+  icon:
+    | "House"
+    | "Building2"
+    | "Users"
+    | "UserRoundCog"
+    | "UsersRound"
+    | "UserRound"
+    | "CalendarDays"
+    | "BookOpen";
+  permission?: string;
+};
+
 type AdminShellProps = {
   pengguna: AuthenticatedUser;
+  judul: string;
+  hrefAktif: string;
   children: ReactNode;
 };
 
-export function AdminShell({ pengguna, children }: AdminShellProps) {
+const navigasi: NavigationItem[] = [
+  { href: "/", label: "Beranda", icon: "House" },
+  {
+    href: "/pengaturan/sekolah",
+    label: "Profil sekolah",
+    icon: "Building2",
+    permission: "sekolah.baca",
+  },
+  {
+    href: "/master/pengguna",
+    label: "Pengguna",
+    icon: "Users",
+    permission: "pengguna.baca",
+  },
+  {
+    href: "/master/peran",
+    label: "Peran dan hak akses",
+    icon: "UserRoundCog",
+    permission: "peran.baca",
+  },
+  {
+    href: "/master/siswa",
+    label: "Siswa",
+    icon: "UsersRound",
+    permission: "siswa.baca",
+  },
+  {
+    href: "/master/orang-tua",
+    label: "Orang tua/wali",
+    icon: "UserRound",
+    permission: "orang_tua.baca",
+  },
+  {
+    href: "/master/guru",
+    label: "Guru/pegawai",
+    icon: "Users",
+    permission: "guru.baca",
+  },
+  {
+    href: "/master/kelas",
+    label: "Kelas",
+    icon: "Building2",
+    permission: "kelas.baca",
+  },
+  {
+    href: "/master/tahun-ajaran",
+    label: "Tahun ajaran",
+    icon: "CalendarDays",
+    permission: "tahun_ajaran.baca",
+  },
+  {
+    href: "/master/mata-pelajaran",
+    label: "Mata pelajaran",
+    icon: "BookOpen",
+    permission: "mata_pelajaran.baca",
+  },
+];
+
+const ikonNavigasi = {
+  House,
+  Building2,
+  Users,
+  UserRoundCog,
+  UsersRound,
+  UserRound,
+  CalendarDays,
+  BookOpen,
+};
+
+export function AdminShell({
+  pengguna,
+  judul,
+  hrefAktif,
+  children,
+}: AdminShellProps) {
+  const tautan = navigasi.filter(
+    (item) => !item.permission || pengguna.izin.includes(item.permission),
+  );
+
   return (
     <div className="min-h-screen bg-background">
       <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 border-r bg-sidebar md:flex md:flex-col">
@@ -25,27 +130,38 @@ export function AdminShell({ pengguna, children }: AdminShellProps) {
             </span>
           </span>
         </Link>
-        <nav aria-label="Navigasi utama" className="flex-1 space-y-1 p-4">
-          <Link
-            href="/"
-            aria-current="page"
-            className="flex items-center gap-3 rounded-lg bg-primary/10 px-3 py-2.5 text-sm font-medium text-primary"
-          >
-            <House aria-hidden="true" className="size-4" />
-            Beranda
-          </Link>
+        <nav aria-label="Navigasi utama" className="flex-1 space-y-1 overflow-y-auto p-4">
+          {tautan.map((item) => {
+            const Ikon = ikonNavigasi[item.icon];
+            const aktif = item.href === hrefAktif;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={aktif ? "page" : undefined}
+                className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium ${
+                  aktif
+                    ? "bg-primary/10 text-primary"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                }`}
+              >
+                <Ikon aria-hidden="true" className="size-4 shrink-0" />
+                {item.label}
+              </Link>
+            );
+          })}
         </nav>
         <div className="border-t p-4 text-xs text-muted-foreground">
-          Fondasi aplikasi SIAS
+          Sistem Informasi Administrasi Sekolah
         </div>
       </aside>
 
       <div className="md:pl-64">
         <header className="sticky top-0 z-10 flex h-16 items-center justify-between border-b bg-background/95 px-4 backdrop-blur sm:px-6">
           <div className="flex items-center gap-3">
-            <MobileNavigation />
+            <MobileNavigation items={tautan} hrefAktif={hrefAktif} />
             <div>
-              <p className="text-sm font-semibold">Beranda</p>
+              <p className="text-sm font-semibold">{judul}</p>
               <p className="hidden text-xs text-muted-foreground sm:block">
                 Sistem Informasi Administrasi Sekolah
               </p>

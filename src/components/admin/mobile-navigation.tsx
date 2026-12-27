@@ -2,7 +2,18 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { House, Menu, School } from "lucide-react";
+import {
+  BookOpen,
+  Building2,
+  CalendarDays,
+  House,
+  Menu,
+  School,
+  UserRound,
+  UserRoundCog,
+  Users,
+  UsersRound,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -12,7 +23,38 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 
-export function MobileNavigation() {
+type NavigationItem = {
+  href: string;
+  label: string;
+  icon:
+    | "House"
+    | "Building2"
+    | "Users"
+    | "UserRoundCog"
+    | "UsersRound"
+    | "UserRound"
+    | "CalendarDays"
+    | "BookOpen";
+};
+
+const ikonNavigasi = {
+  House,
+  Building2,
+  Users,
+  UserRoundCog,
+  UsersRound,
+  UserRound,
+  CalendarDays,
+  BookOpen,
+};
+
+export function MobileNavigation({
+  items,
+  hrefAktif,
+}: {
+  items: NavigationItem[];
+  hrefAktif: string;
+}) {
   const [terbuka, setTerbuka] = useState(false);
 
   return (
@@ -41,15 +83,27 @@ export function MobileNavigation() {
             </span>
           </SheetTitle>
         </SheetHeader>
-        <nav aria-label="Navigasi utama" className="p-3">
-          <Link
-            href="/"
-            onClick={() => setTerbuka(false)}
-            className="flex items-center gap-3 rounded-lg bg-primary/10 px-3 py-2.5 text-sm font-medium text-primary"
-          >
-            <House aria-hidden="true" className="size-4" />
-            Beranda
-          </Link>
+        <nav aria-label="Navigasi utama" className="space-y-1 p-3">
+          {items.map((item) => {
+            const Ikon = ikonNavigasi[item.icon];
+            const aktif = item.href === hrefAktif;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setTerbuka(false)}
+                aria-current={aktif ? "page" : undefined}
+                className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium ${
+                  aktif
+                    ? "bg-primary/10 text-primary"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                }`}
+              >
+                <Ikon aria-hidden="true" className="size-4 shrink-0" />
+                {item.label}
+              </Link>
+            );
+          })}
         </nav>
       </SheetContent>
     </Sheet>

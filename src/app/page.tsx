@@ -18,7 +18,7 @@ export default async function HomePage() {
   }
 
   return (
-    <AdminShell pengguna={pengguna}>
+    <AdminShell pengguna={pengguna} judul="Beranda" hrefAktif="/">
       <div className="space-y-6">
         <section>
           <p className="text-sm font-medium text-primary">Ruang administrasi</p>
