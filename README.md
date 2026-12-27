@@ -1,2 +1,42 @@
 # SIAS
-Sistem Informasi Administrasi Sekolah (SIAS)
+
+Sistem Informasi Administrasi Sekolah.
+
+## Persyaratan
+
+- Node.js 24
+- npm
+
+## Menjalankan aplikasi
+
+```bash
+npm install
+npm run dev
+```
+
+Buka `http://localhost:3000`. Saat server pertama kali dijalankan, SIAS membuat
+folder `data` dan database SQLite `data/sias.db`. Pada lingkungan lokal, akun
+administrator awal dibuat otomatis dan kredensial sementara ditampilkan satu
+kali pada terminal server. Simpan kata sandi tersebut dengan aman; kata sandi
+tidak ditulis ke file proyek.
+
+Untuk menentukan kredensial sebelum database dibuat, salin `.env.example` ke
+`.env.local`, lalu isi `SIAS_ADMIN_EMAIL` dan `SIAS_ADMIN_PASSWORD`. Kata sandi
+harus memiliki panjang 12–72 byte UTF-8. Kredensial tidak dapat diganti dengan
+mengatur ulang variabel setelah akun awal dibuat.
+
+Sebelum menjalankan aplikasi di produksi, tetapkan `SIAS_ADMIN_EMAIL` dan
+`SIAS_ADMIN_PASSWORD` di lingkungan server. Kata sandi awal tidak boleh
+dimasukkan ke repository atau dokumentasi publik.
+
+## Pemeriksaan
+
+```bash
+npm run lint
+npm run typecheck
+npm run build
+```
+
+Database tahap fondasi hanya memuat tabel yang diperlukan untuk profil demo,
+akun awal, peran administrator, dan sesi login. Modul administrasi lain akan
+ditambahkan mengikuti [TAHAP.md](./TAHAP.md).

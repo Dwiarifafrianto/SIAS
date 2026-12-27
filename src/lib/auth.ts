@@ -1,0 +1,135 @@
+import "server-only";
+
+import { createHash, randomBytes } from "node:crypto";
+import { cookies } from "next/headers";
+import bcrypt from "bcryptjs";
+import { getDatabase } from "@/lib/db";
+
+export const sessionCookieName = "sias_sesi";
+const sessionLifetimeMilliseconds = 7 * 24 * 60 * 60 * 1000;
+
+export type AuthenticatedUser = {
+  id: number;
+  nama: string;
+  email: string;
+  peran: string;
+};
+
+function hashToken(token: string) {
+  return createHash("sha256").update(token).digest("hex");
+}
+
+function readAuthenticatedUser(
+  row: Record<string, unknown> | undefined,
+): AuthenticatedUser | null {
+  if (!row) {
+    return null;
+  }
+
+  const { id, nama, email, peran } = row;
+  if (
+    typeof id !== "number" ||
+    typeof nama !== "string" ||
+    typeof email !== "string" ||
+    typeof peran !== "string"
+  ) {
+    throw new Error("The authenticated user record has an invalid shape.");
+  }
+
+  return { id, nama, email, peran };
+}
+
+export async function authenticateCredentials(email: string, password: string) {
+  const database = await getDatabase();
+  const row = database
+    .prepare(
+      `SELECT pengguna.id, pengguna.nama, pengguna.email,
+              pengguna.password_hash, pengguna.aktif, peran.nama AS peran
+       FROM pengguna
+       JOIN peran ON peran.id = pengguna.peran_id
+       WHERE pengguna.email = ? COLLATE NOCASE`,
+    )
+    .get(email.trim().toLowerCase());
+
+  if (!row || row.aktif !== 1 || typeof row.password_hash !== "string") {
+    return null;
+  }
+
+  if (!(await bcrypt.compare(password, row.password_hash))) {
+    return null;
+  }
+
+  return readAuthenticatedUser(row);
+}
+
+export async function createSession(penggunaId: number) {
+  const database = await getDatabase();
+  const token = randomBytes(32).toString("base64url");
+  const expiresAt = new Date(Date.now() + sessionLifetimeMilliseconds);
+
+  database
+    .prepare(
+      "INSERT INTO sesi (pengguna_id, token_hash, kedaluwarsa_pada) VALUES (?, ?, ?)",
+    )
+    .run(penggunaId, hashToken(token), expiresAt.toISOString());
+
+  return { token, expiresAt };
+}
+
+export async function getUserForSession(token?: string) {
+  if (!token) {
+    return null;
+  }
+
+  const database = await getDatabase();
+  const tokenHash = hashToken(token);
+  database
+    .prepare(
+      `DELETE FROM sesi
+       WHERE token_hash = ?
+         AND kedaluwarsa_pada <= strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`,
+    )
+    .run(tokenHash);
+
+  const row = database
+    .prepare(
+      `SELECT pengguna.id, pengguna.nama, pengguna.email, peran.nama AS peran
+       FROM sesi
+       JOIN pengguna ON pengguna.id = sesi.pengguna_id
+       JOIN peran ON peran.id = pengguna.peran_id
+       WHERE sesi.token_hash = ?
+         AND sesi.kedaluwarsa_pada > strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+         AND pengguna.aktif = 1`,
+    )
+    .get(tokenHash);
+
+  if (!row) {
+    return null;
+  }
+
+  return readAuthenticatedUser(row);
+}
+
+export async function getCurrentUser() {
+  const cookieStore = await cookies();
+  return getUserForSession(cookieStore.get(sessionCookieName)?.value);
+}
+
+export async function deleteSession(token?: string) {
+  if (!token) {
+    return;
+  }
+
+  const database = await getDatabase();
+  database.prepare("DELETE FROM sesi WHERE token_hash = ?").run(hashToken(token));
+}
+
+export function sessionCookieOptions(expiresAt: Date) {
+  return {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax" as const,
+    path: "/",
+    expires: expiresAt,
+  };
+}
