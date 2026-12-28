@@ -13,6 +13,7 @@ import {
   House,
   Menu,
   School,
+  ShieldCheck,
   UserRound,
   UserRoundCog,
   Users,
@@ -44,7 +45,8 @@ type NavigationItem = {
     | "FileSpreadsheet"
     | "Dumbbell"
     | "WalletCards"
-    | "Archive";
+    | "Archive"
+    | "ShieldCheck";
 };
 
 const ikonNavigasi = {
@@ -61,6 +63,7 @@ const ikonNavigasi = {
   Dumbbell,
   WalletCards,
   Archive,
+  ShieldCheck,
 };
 
 export function MobileNavigation({

@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { authorizeApi } from "@/lib/api-auth";
+import { recordActivity } from "@/lib/activity";
 import { getDatabase } from "@/lib/db";
 import { addSpmbSelection, SpmbError } from "@/lib/spmb";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
 export async function POST(request: Request, context: RouteContext) {
-  const authorization = await authorizeApi("spmb.seleksi");
+  const authorization = await authorizeApi("spmb.seleksi", request);
   if ("response" in authorization) return authorization.response;
   let body: unknown;
   try {
@@ -35,6 +36,14 @@ export async function POST(request: Request, context: RouteContext) {
       id,
       body as Record<string, unknown>,
       authorization.user.id,
+    );
+    recordActivity(
+      database,
+      authorization.user.id,
+      "spmb.seleksi.dicatat",
+      "pendaftar",
+      id,
+      authorization.user.nama,
     );
     return NextResponse.json({ berhasil: true, data: { id } }, { status: 201 });
   } catch (error) {

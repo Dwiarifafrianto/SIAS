@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { authorizeApi } from "@/lib/api-auth";
+import { recordActivity } from "@/lib/activity";
 import { getDatabase } from "@/lib/db";
 
 function failure(message: string, status: number) {
@@ -63,7 +64,7 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
-  const authorization = await authorizeApi("sekolah.ubah");
+  const authorization = await authorizeApi("sekolah.ubah", request);
   if ("response" in authorization) {
     return authorization.response;
   }
@@ -96,13 +97,28 @@ export async function PATCH(request: Request) {
     }
 
     const database = await getDatabase();
-    database
-      .prepare(
-        `UPDATE sekolah
-         SET nama = ?, npsn = ?, alamat = ?, kontak = ?, email = ?, is_demo = 0
-         WHERE id = 1`,
-      )
-      .run(nama, npsn, alamat, kontak, email);
+    database.exec("BEGIN IMMEDIATE");
+    try {
+      database
+        .prepare(
+          `UPDATE sekolah
+           SET nama = ?, npsn = ?, alamat = ?, kontak = ?, email = ?, is_demo = 0
+           WHERE id = 1`,
+        )
+        .run(nama, npsn, alamat, kontak, email);
+      recordActivity(
+        database,
+        authorization.user.id,
+        "sekolah.profil.diubah",
+        "sekolah",
+        1,
+        authorization.user.nama,
+      );
+      database.exec("COMMIT");
+    } catch (error) {
+      database.exec("ROLLBACK");
+      throw error;
+    }
 
     const sekolah = database
       .prepare(

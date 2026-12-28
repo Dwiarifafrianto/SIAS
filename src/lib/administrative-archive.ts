@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { chmod, mkdir, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { DatabaseSync } from "node:sqlite";
+import { recordActivity } from "@/lib/activity";
 
 const privateArchiveDirectory = path.join(
   process.cwd(),
@@ -183,6 +184,7 @@ export async function createAdministrativeArchive(
   database: DatabaseSync,
   formData: FormData,
   actorId: number,
+  actorName: string,
 ) {
   const values = archiveFields(formData);
   const uploads = formData.getAll("file");
@@ -211,29 +213,45 @@ export async function createAdministrativeArchive(
     await chmod(privateArchiveDirectory, 0o700);
     savedPath = path.join(privateArchiveDirectory, storedName);
     await writeFile(savedPath, bytes, { flag: "wx", mode: 0o600 });
-    const result = database
-      .prepare(
-        `INSERT INTO surat_arsip
-           (jenis, kategori, nomor_surat, judul, tanggal_surat,
-            pihak_terkait, deskripsi, nama_asli, nama_file,
-            mime_type, ukuran, dibuat_oleh)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .run(
-        values.jenis,
-        values.kategori,
-        values.nomorSurat,
-        values.judul,
-        values.tanggalSurat,
-        values.pihakTerkait,
-        values.deskripsi,
-        originalName,
-        storedName,
-        format.mimeType,
-        bytes.length,
+    database.exec("BEGIN IMMEDIATE");
+    try {
+      const result = database
+        .prepare(
+          `INSERT INTO surat_arsip
+             (jenis, kategori, nomor_surat, judul, tanggal_surat,
+              pihak_terkait, deskripsi, nama_asli, nama_file,
+              mime_type, ukuran, dibuat_oleh)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .run(
+          values.jenis,
+          values.kategori,
+          values.nomorSurat,
+          values.judul,
+          values.tanggalSurat,
+          values.pihakTerkait,
+          values.deskripsi,
+          originalName,
+          storedName,
+          format.mimeType,
+          bytes.length,
+          actorId,
+        );
+      const id = Number(result.lastInsertRowid);
+      recordActivity(
+        database,
         actorId,
+        "surat_arsip.dibuat",
+        "surat_arsip",
+        id,
+        actorName,
       );
-    return Number(result.lastInsertRowid);
+      database.exec("COMMIT");
+      return id;
+    } catch (error) {
+      database.exec("ROLLBACK");
+      throw error;
+    }
   } catch (error) {
     if (savedPath) {
       try {
@@ -249,6 +267,8 @@ export async function createAdministrativeArchive(
 export function updateAdministrativeArchive(
   database: DatabaseSync,
   body: Record<string, unknown>,
+  actorId: number,
+  actorName: string,
 ) {
   const id = positiveId(body.id);
   const existing = database
@@ -261,19 +281,30 @@ export function updateAdministrativeArchive(
     throw new ArchiveError("Data demo tidak dapat diubah.", 409);
   }
   if (body.arsipkan === true || body.arsipkan === false) {
-    database
-      .prepare(
-        `UPDATE surat_arsip
-         SET diarsipkan_pada = ?,
-             diperbarui_pada = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-         WHERE id = ?`,
-      )
-      .run(
-        body.arsipkan
-          ? new Date().toISOString()
-          : null,
+    const action = body.arsipkan ? "diarsipkan" : "dipulihkan";
+    database.exec("BEGIN IMMEDIATE");
+    try {
+      database
+        .prepare(
+          `UPDATE surat_arsip
+           SET diarsipkan_pada = ?,
+               diperbarui_pada = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+           WHERE id = ?`,
+        )
+        .run(body.arsipkan ? new Date().toISOString() : null, id);
+      recordActivity(
+        database,
+        actorId,
+        `surat_arsip.${action}`,
+        "surat_arsip",
         id,
+        actorName,
       );
+      database.exec("COMMIT");
+    } catch (error) {
+      database.exec("ROLLBACK");
+      throw error;
+    }
     return id;
   }
 
@@ -282,24 +313,39 @@ export function updateAdministrativeArchive(
     if (typeof value === "string") source.set(key, value);
   }
   const values = archiveFields(source);
-  database
-    .prepare(
-      `UPDATE surat_arsip
-       SET jenis = ?, kategori = ?, nomor_surat = ?, judul = ?,
-           tanggal_surat = ?, pihak_terkait = ?, deskripsi = ?,
-           diperbarui_pada = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-       WHERE id = ?`,
-    )
-    .run(
-      values.jenis,
-      values.kategori,
-      values.nomorSurat,
-      values.judul,
-      values.tanggalSurat,
-      values.pihakTerkait,
-      values.deskripsi,
+  database.exec("BEGIN IMMEDIATE");
+  try {
+    database
+      .prepare(
+        `UPDATE surat_arsip
+         SET jenis = ?, kategori = ?, nomor_surat = ?, judul = ?,
+             tanggal_surat = ?, pihak_terkait = ?, deskripsi = ?,
+             diperbarui_pada = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+         WHERE id = ?`,
+      )
+      .run(
+        values.jenis,
+        values.kategori,
+        values.nomorSurat,
+        values.judul,
+        values.tanggalSurat,
+        values.pihakTerkait,
+        values.deskripsi,
+        id,
+      );
+    recordActivity(
+      database,
+      actorId,
+      "surat_arsip.diubah",
+      "surat_arsip",
       id,
+      actorName,
     );
+    database.exec("COMMIT");
+  } catch (error) {
+    database.exec("ROLLBACK");
+    throw error;
+  }
   return id;
 }
 

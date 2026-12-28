@@ -44,7 +44,7 @@ export async function GET(_request: Request, context: RouteContext) {
 }
 
 export async function PATCH(request: Request, context: RouteContext) {
-  const authorization = await authorizeApi("surat_arsip.ubah");
+  const authorization = await authorizeApi("surat_arsip.ubah", request);
   if ("response" in authorization) return authorization.response;
   if (!request.headers.get("content-type")?.includes("application/json")) {
     return NextResponse.json(
@@ -73,7 +73,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     const updatedId = updateAdministrativeArchive(database, {
       ...(body as Record<string, unknown>),
       id,
-    });
+    }, authorization.user.id, authorization.user.nama);
     return NextResponse.json({ berhasil: true, data: { id: updatedId } });
   } catch (error) {
     return failure(error, "Gagal memperbarui dokumen administrasi:");

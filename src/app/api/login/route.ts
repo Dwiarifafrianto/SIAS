@@ -2,15 +2,24 @@ import { NextResponse } from "next/server";
 import {
   authenticateCredentials,
   createSession,
+  deleteSession,
   sessionCookieName,
   sessionCookieOptions,
 } from "@/lib/auth";
+import { rejectCrossOriginRequest } from "@/lib/api-auth";
+import { recordActivity } from "@/lib/activity";
+import { getDatabase } from "@/lib/db";
 
 function errorResponse(pesan: string, status: number) {
   return NextResponse.json({ pesan }, { status });
 }
 
 export async function POST(request: Request) {
+  const originError = rejectCrossOriginRequest(request);
+  if (originError) {
+    return originError;
+  }
+
   if (!request.headers.get("content-type")?.includes("application/json")) {
     return errorResponse("Permintaan harus menggunakan format JSON.", 415);
   }
@@ -45,6 +54,20 @@ export async function POST(request: Request) {
     }
 
     const session = await createSession(user.id);
+    try {
+      const database = await getDatabase();
+      recordActivity(
+        database,
+        user.id,
+        "login.berhasil",
+        undefined,
+        undefined,
+        user.nama,
+      );
+    } catch (error) {
+      await deleteSession(session.token);
+      throw error;
+    }
     const response = NextResponse.json({
       berhasil: true,
       data: { nama: user.nama, email: user.email },

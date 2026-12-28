@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { authorizeApi } from "@/lib/api-auth";
+import { recordActivity } from "@/lib/activity";
 import { getDatabase } from "@/lib/db";
 import {
   AcademicError,
@@ -150,7 +151,10 @@ export async function POST(request: Request, context: RouteContext) {
     return NextResponse.json({ pesan: "Modul akademik tidak ditemukan." }, { status: 404 });
   }
   const academicModule = modul as AcademicModule;
-  const authorization = await authorizeApi(writePermission(academicModule));
+  const authorization = await authorizeApi(
+    writePermission(academicModule),
+    request,
+  );
   if ("response" in authorization) return authorization.response;
   const parsed = await readBody(request);
   if ("response" in parsed) return parsed.response;
@@ -158,6 +162,14 @@ export async function POST(request: Request, context: RouteContext) {
     const database = await getDatabase();
     const actor = getAcademicActor(database, authorization.user.id);
     const id = createAcademicRecord(database, academicModule, parsed.body, actor);
+    recordActivity(
+      database,
+      authorization.user.id,
+      `akademik.${academicModule}.dibuat`,
+      academicModule,
+      id,
+      authorization.user.nama,
+    );
     return NextResponse.json({ berhasil: true, data: { id } }, { status: 201 });
   } catch (error) {
     return failure(error, `Gagal menyimpan data akademik ${academicModule}:`);
@@ -170,7 +182,10 @@ export async function PATCH(request: Request, context: RouteContext) {
     return NextResponse.json({ pesan: "Modul akademik tidak ditemukan." }, { status: 404 });
   }
   const academicModule = modul as AcademicModule;
-  const authorization = await authorizeApi(writePermission(academicModule));
+  const authorization = await authorizeApi(
+    writePermission(academicModule),
+    request,
+  );
   if ("response" in authorization) return authorization.response;
   const parsed = await readBody(request);
   if ("response" in parsed) return parsed.response;
@@ -185,6 +200,20 @@ export async function PATCH(request: Request, context: RouteContext) {
             parsed.body,
             getAcademicActor(database, authorization.user.id),
           );
+    const action =
+      parsed.body.arsipkan === true
+        ? "diarsipkan"
+        : parsed.body.arsipkan === false
+          ? "dipulihkan"
+          : "diubah";
+    recordActivity(
+      database,
+      authorization.user.id,
+      `akademik.${academicModule}.${action}`,
+      academicModule,
+      id,
+      authorization.user.nama,
+    );
     return NextResponse.json({ berhasil: true, data: { id } });
   } catch (error) {
     return failure(error, `Gagal memperbarui data akademik ${academicModule}:`);

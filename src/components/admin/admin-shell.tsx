@@ -9,6 +9,7 @@ import {
   CalendarDays,
   House,
   School,
+  ShieldCheck,
   Users,
   UserRound,
   UserRoundCog,
@@ -36,7 +37,8 @@ type NavigationItem = {
     | "FileSpreadsheet"
     | "Dumbbell"
     | "WalletCards"
-    | "Archive";
+    | "Archive"
+    | "ShieldCheck";
   permission?: string;
   permissions?: string[];
 };
@@ -61,6 +63,12 @@ const navigasi: NavigationItem[] = [
     label: "Pengguna",
     icon: "Users",
     permission: "pengguna.baca",
+  },
+  {
+    href: "/pengaturan/sistem",
+    label: "Sistem & backup",
+    icon: "ShieldCheck",
+    permission: "backup.baca",
   },
   {
     href: "/master/peran",
@@ -163,6 +171,7 @@ const ikonNavigasi = {
   Dumbbell,
   WalletCards,
   Archive,
+  ShieldCheck,
 };
 
 export function AdminShell({

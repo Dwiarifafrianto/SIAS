@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { authorizeApi } from "@/lib/api-auth";
+import { recordActivity } from "@/lib/activity";
 import { getDatabase } from "@/lib/db";
 import {
   createSpmbCycle,
@@ -62,13 +63,21 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const authorization = await authorizeApi("spmb.ubah");
+  const authorization = await authorizeApi("spmb.ubah", request);
   if ("response" in authorization) return authorization.response;
   const parsed = await jsonBody(request);
   if ("response" in parsed) return parsed.response;
   try {
     const database = await getDatabase();
     const id = createSpmbCycle(database, parsed.body);
+    recordActivity(
+      database,
+      authorization.user.id,
+      "spmb.gelombang.dibuat",
+      "spmb_gelombang",
+      id,
+      authorization.user.nama,
+    );
     return NextResponse.json(
       { berhasil: true, data: { id } },
       { status: 201 },
@@ -86,13 +95,21 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  const authorization = await authorizeApi("spmb.ubah");
+  const authorization = await authorizeApi("spmb.ubah", request);
   if ("response" in authorization) return authorization.response;
   const parsed = await jsonBody(request);
   if ("response" in parsed) return parsed.response;
   try {
     const database = await getDatabase();
     const id = updateSpmbCycleStatus(database, parsed.body);
+    recordActivity(
+      database,
+      authorization.user.id,
+      "spmb.gelombang.diubah",
+      "spmb_gelombang",
+      id,
+      authorization.user.nama,
+    );
     return NextResponse.json({ berhasil: true, data: { id } });
   } catch (error) {
     if (error instanceof SpmbError) {

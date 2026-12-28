@@ -2,40 +2,16 @@ import { NextResponse } from "next/server";
 import { authorizeApi } from "@/lib/api-auth";
 import { getDatabase } from "@/lib/db";
 import {
+  readLimitedFormData,
+  RequestBodyTooLargeError,
+} from "@/lib/request-body";
+import {
   ArchiveError,
   createAdministrativeArchive,
   getAdministrativeArchive,
 } from "@/lib/administrative-archive";
 
 const maximumRequestBytes = 3 * 1024 * 1024;
-
-class UploadTooLargeError extends Error {}
-
-async function readUploadBody(request: Request): Promise<ArrayBuffer> {
-  if (!request.body) {
-    throw new Error("Unggahan tidak memiliki isi.");
-  }
-  const reader = request.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let totalBytes = 0;
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    totalBytes += value.byteLength;
-    if (totalBytes > maximumRequestBytes) {
-      await reader.cancel();
-      throw new UploadTooLargeError();
-    }
-    chunks.push(value);
-  }
-  const body = new Uint8Array(totalBytes);
-  let offset = 0;
-  for (const chunk of chunks) {
-    body.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return body.buffer;
-}
 
 function failure(error: unknown, context: string) {
   if (error instanceof ArchiveError) {
@@ -64,26 +40,19 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const authorization = await authorizeApi("surat_arsip.ubah");
+  const authorization = await authorizeApi("surat_arsip.ubah", request);
   if ("response" in authorization) return authorization.response;
-  const contentLength = Number(request.headers.get("content-length") ?? 0);
-  if (Number.isFinite(contentLength) && contentLength > maximumRequestBytes) {
-    return NextResponse.json(
-      { pesan: "Ukuran permintaan unggah maksimal 3 MB." },
-      { status: 413 },
-    );
-  }
   if (!request.headers.get("content-type")?.includes("multipart/form-data")) {
     return NextResponse.json(
       { pesan: "Unggahan harus menggunakan format multipart/form-data." },
       { status: 415 },
     );
   }
-  let body: ArrayBuffer;
+  let formData: FormData;
   try {
-    body = await readUploadBody(request);
+    formData = await readLimitedFormData(request, maximumRequestBytes);
   } catch (error) {
-    if (error instanceof UploadTooLargeError) {
+    if (error instanceof RequestBodyTooLargeError) {
       return NextResponse.json(
         { pesan: "Ukuran permintaan unggah maksimal 3 MB." },
         { status: 413 },
@@ -95,25 +64,13 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
-  let formData: FormData;
-  try {
-    formData = await new Request(request.url, {
-      method: "POST",
-      headers: request.headers,
-      body,
-    }).formData();
-  } catch {
-    return NextResponse.json(
-      { pesan: "Format unggahan tidak valid." },
-      { status: 400 },
-    );
-  }
   try {
     const database = await getDatabase();
     const id = await createAdministrativeArchive(
       database,
       formData,
       authorization.user.id,
+      authorization.user.nama,
     );
     return NextResponse.json(
       { berhasil: true, data: { id } },

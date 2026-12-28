@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { authorizeApi } from "@/lib/api-auth";
+import { recordActivity } from "@/lib/activity";
 import { getDatabase } from "@/lib/db";
 import {
   addExtracurricularMember,
@@ -70,7 +71,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const parsed = await readJson(request);
   if ("response" in parsed) return parsed.response;
-  const authorization = await authorizeApi("ekstrakurikuler.ubah");
+  const authorization = await authorizeApi("ekstrakurikuler.ubah", request);
   if ("response" in authorization) return authorization.response;
   try {
     const database = await getDatabase();
@@ -82,6 +83,16 @@ export async function POST(request: Request) {
             parsed.body,
             authorization.user.id,
           );
+    recordActivity(
+      database,
+      authorization.user.id,
+      parsed.body.aksi === "anggota"
+          ? "ekstrakurikuler.anggota.ditambahkan"
+          : "ekstrakurikuler.dibuat",
+      parsed.body.aksi === "anggota" ? "anggota_ekskul" : "ekstrakurikuler",
+      id,
+      authorization.user.nama,
+    );
     return NextResponse.json(
       { berhasil: true, data: { id } },
       { status: 201 },
@@ -92,13 +103,21 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  const authorization = await authorizeApi("ekstrakurikuler.ubah");
+  const authorization = await authorizeApi("ekstrakurikuler.ubah", request);
   if ("response" in authorization) return authorization.response;
   const parsed = await readJson(request);
   if ("response" in parsed) return parsed.response;
   try {
     const database = await getDatabase();
     const id = updateExtracurricularRecord(database, parsed.body);
+    recordActivity(
+      database,
+      authorization.user.id,
+      "ekstrakurikuler.diubah",
+      "ekstrakurikuler",
+      id,
+      authorization.user.nama,
+    );
     return NextResponse.json({ berhasil: true, data: { id } });
   } catch (error) {
     return failure(error, "Gagal memperbarui data ekstrakurikuler:");

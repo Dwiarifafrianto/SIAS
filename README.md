@@ -57,5 +57,26 @@ di menu **Laporan** sesuai hak akses. File surat dan arsip disimpan privat di
 `data/private/arsip` dan hanya dapat diunduh melalui API berizin; sertakan
 direktori `data/private` dalam penyimpanan persisten dan prosedur backup.
 
+## Backup dan pemulihan
+
+Administrator dapat membuka menu **Sistem & backup** untuk membuat dan melihat
+backup database, serta memulihkan database setelah konfirmasi.
+
+1. Pilih **Buat backup sekarang**, lalu pastikan salinannya muncul dalam
+   riwayat. File database aktif berada di `data/sias.db`; backup disimpan
+   terpisah di `data/private/backups`.
+2. Salin backup penting ke media atau lokasi lain yang aman.
+3. Untuk pemulihan, pilih backup yang benar dan konfirmasikan. Database aktif
+   akan diganti dan aplikasi mengarahkan administrator kembali ke halaman login.
+4. Masuk kembali dan periksa data penting setelah pemulihan.
+
+Backup lama tidak dihapus otomatis, jadi pantau ruang disk.
+
+Backup aplikasi hanya mencakup database SQLite, bukan berkas unggahan SPMB dan
+surat/arsip. Untuk pemulihan lengkap, cadangkan juga `data/private/spmb` dan
+`data/private/arsip` secara terpisah. Simpan seluruh salinan di lokasi privat
+yang tidak dapat diakses melalui web. Pemulihan mengganti seluruh isi database
+dengan titik waktu backup; berkas unggahan tidak diubah.
+
 Tahap yang sudah selesai dan urutan pengembangan selanjutnya dicatat di
 [TAHAP.md](./TAHAP.md).

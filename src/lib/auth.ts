@@ -4,6 +4,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import type { DatabaseSync } from "node:sqlite";
 import bcrypt from "bcryptjs";
+import { recordActivity } from "@/lib/activity";
 import { getDatabase } from "@/lib/db";
 
 export const sessionCookieName = "sias_sesi";
@@ -152,6 +153,35 @@ export async function deleteSession(token?: string) {
 
   const database = await getDatabase();
   database.prepare("DELETE FROM sesi WHERE token_hash = ?").run(hashToken(token));
+}
+
+export async function endSession(
+  token: string | undefined,
+  user: AuthenticatedUser | null,
+) {
+  const database = await getDatabase();
+  database.exec("BEGIN IMMEDIATE");
+  try {
+    if (token) {
+      database
+        .prepare("DELETE FROM sesi WHERE token_hash = ?")
+        .run(hashToken(token));
+    }
+    if (user) {
+      recordActivity(
+        database,
+        user.id,
+        "logout",
+        undefined,
+        undefined,
+        user.nama,
+      );
+    }
+    database.exec("COMMIT");
+  } catch (error) {
+    database.exec("ROLLBACK");
+    throw error;
+  }
 }
 
 export function sessionCookieOptions(expiresAt: Date) {

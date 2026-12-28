@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { authorizeApi } from "@/lib/api-auth";
+import { recordActivity } from "@/lib/activity";
 import { getDatabase } from "@/lib/db";
 import { SpmbError, updateSpmbApplicantStatus } from "@/lib/spmb";
 
@@ -31,7 +32,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     body.status === "perlu_perbaikan" || body.status === "terverifikasi"
       ? "spmb.verifikasi"
       : "spmb.seleksi";
-  const authorization = await authorizeApi(permission);
+  const authorization = await authorizeApi(permission, request);
   if ("response" in authorization) return authorization.response;
 
   const { id: rawId } = await context.params;
@@ -46,6 +47,14 @@ export async function PATCH(request: Request, context: RouteContext) {
       id,
       body as Record<string, unknown>,
       authorization.user.id,
+    );
+    recordActivity(
+      database,
+      authorization.user.id,
+      "spmb.pendaftar.status_diubah",
+      "pendaftar",
+      id,
+      authorization.user.nama,
     );
     return NextResponse.json({ berhasil: true, data: { id } });
   } catch (error) {

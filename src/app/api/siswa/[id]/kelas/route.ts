@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { authorizeApi } from "@/lib/api-auth";
+import { recordActivity } from "@/lib/activity";
 import { getDatabase } from "@/lib/db";
 import {
   closeStudentClassPlacement,
@@ -66,7 +67,7 @@ export async function GET(_request: Request, context: RouteContext) {
 }
 
 export async function POST(request: Request, context: RouteContext) {
-  const authorization = await authorizeApi("siswa.ubah");
+  const authorization = await authorizeApi("siswa.ubah", request);
   if ("response" in authorization) {
     return authorization.response;
   }
@@ -81,6 +82,14 @@ export async function POST(request: Request, context: RouteContext) {
   try {
     const database = await getDatabase();
     const id = createStudentClassPlacement(database, studentId, parsed.body);
+    recordActivity(
+      database,
+      authorization.user.id,
+      "siswa.kelas.ditambahkan",
+      "siswa",
+      studentId,
+      authorization.user.nama,
+    );
     return NextResponse.json(
       { berhasil: true, data: { id } },
       { status: 201 },
@@ -91,7 +100,7 @@ export async function POST(request: Request, context: RouteContext) {
 }
 
 export async function PATCH(request: Request, context: RouteContext) {
-  const authorization = await authorizeApi("siswa.ubah");
+  const authorization = await authorizeApi("siswa.ubah", request);
   if ("response" in authorization) {
     return authorization.response;
   }
@@ -106,6 +115,14 @@ export async function PATCH(request: Request, context: RouteContext) {
   try {
     const database = await getDatabase();
     const id = closeStudentClassPlacement(database, studentId, parsed.body);
+    recordActivity(
+      database,
+      authorization.user.id,
+      "siswa.kelas.ditutup",
+      "siswa",
+      studentId,
+      authorization.user.nama,
+    );
     return NextResponse.json({ berhasil: true, data: { id } });
   } catch (error) {
     return reportError(error);

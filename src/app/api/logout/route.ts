@@ -1,13 +1,24 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { deleteSession, sessionCookieName } from "@/lib/auth";
+import {
+  endSession,
+  getUserForSession,
+  sessionCookieName,
+} from "@/lib/auth";
+import { rejectCrossOriginRequest } from "@/lib/api-auth";
 
-export async function POST() {
+export async function POST(request: Request) {
+  const originError = rejectCrossOriginRequest(request);
+  if (originError) {
+    return originError;
+  }
+
   const cookieStore = await cookies();
   const token = cookieStore.get(sessionCookieName)?.value;
 
   try {
-    await deleteSession(token);
+    const user = await getUserForSession(token);
+    await endSession(token, user);
     const response = NextResponse.json({ berhasil: true, data: {} });
     response.cookies.set(sessionCookieName, "", {
       httpOnly: true,

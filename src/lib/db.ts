@@ -1,7 +1,7 @@
 import "server-only";
 
 import { randomBytes } from "node:crypto";
-import { mkdir } from "node:fs/promises";
+import { chmod, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import bcrypt from "bcryptjs";
@@ -11,7 +11,7 @@ type GlobalWithSiasDatabase = typeof globalThis & {
 };
 
 const globalForSias = globalThis as GlobalWithSiasDatabase;
-const currentSchemaVersion = 5;
+const currentSchemaVersion = 6;
 
 const hakAkses = [
   ["sekolah.baca", "Melihat profil sekolah"],
@@ -1249,11 +1249,81 @@ function migrateToVersionFive(database: DatabaseSync) {
   }
 }
 
+function migrateToVersionSix(database: DatabaseSync) {
+  database.exec("BEGIN IMMEDIATE");
+  try {
+    database.exec(`
+      CREATE TABLE aktivitas (
+        id INTEGER PRIMARY KEY,
+        pengguna_id INTEGER REFERENCES pengguna(id) ON DELETE SET NULL,
+        nama_pengguna TEXT,
+        aksi TEXT NOT NULL,
+        entitas TEXT,
+        entitas_id INTEGER,
+        dibuat_pada TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+      );
+
+      CREATE INDEX aktivitas_dibuat_pada_idx ON aktivitas(dibuat_pada DESC);
+      CREATE INDEX aktivitas_pengguna_id_idx ON aktivitas(pengguna_id);
+
+      CREATE TABLE backup (
+        id INTEGER PRIMARY KEY,
+        nama_file TEXT NOT NULL UNIQUE,
+        ukuran INTEGER NOT NULL CHECK (ukuran > 0),
+        dibuat_oleh INTEGER REFERENCES pengguna(id) ON DELETE SET NULL,
+        dibuat_pada TEXT NOT NULL,
+        dipulihkan_oleh INTEGER REFERENCES pengguna(id) ON DELETE SET NULL,
+        dipulihkan_pada TEXT
+      );
+
+      CREATE INDEX backup_dibuat_pada_idx ON backup(dibuat_pada DESC);
+    `);
+
+    const permissions = [
+      ["aktivitas.baca", "Melihat riwayat aktivitas"],
+      ["backup.baca", "Melihat riwayat backup"],
+      ["backup.ubah", "Membuat dan memulihkan backup"],
+    ] as const;
+    const insertPermission = database.prepare(
+      "INSERT INTO izin (kode, nama) VALUES (?, ?)",
+    );
+    const adminRole = database
+      .prepare("SELECT id FROM peran WHERE kode = 'administrator'")
+      .get();
+    if (typeof adminRole?.id !== "number") {
+      throw new Error("Peran administrator tidak ditemukan saat migrasi sistem.");
+    }
+
+    const grantPermission = database.prepare(
+      "INSERT INTO peran_izin (peran_id, izin_id) VALUES (?, ?)",
+    );
+    for (const permission of permissions) {
+      insertPermission.run(...permission);
+      const insertedPermission = database
+        .prepare("SELECT id FROM izin WHERE kode = ?")
+        .get(permission[0]);
+      if (typeof insertedPermission?.id !== "number") {
+        throw new Error(`Izin ${permission[0]} tidak ditemukan saat migrasi.`);
+      }
+      grantPermission.run(adminRole.id, insertedPermission.id);
+    }
+
+    database.exec("PRAGMA user_version = 6");
+    database.exec("COMMIT");
+  } catch (error) {
+    database.exec("ROLLBACK");
+    throw error;
+  }
+}
+
 async function initializeDatabase() {
   const dataDirectory = path.join(process.cwd(), "data");
-  await mkdir(dataDirectory, { recursive: true });
+  await mkdir(dataDirectory, { recursive: true, mode: 0o700 });
+  await chmod(dataDirectory, 0o700);
 
-  const database = new DatabaseSync(path.join(dataDirectory, "sias.db"));
+  const databasePath = getDatabasePath();
+  const database = new DatabaseSync(databasePath);
+  await chmod(databasePath, 0o600);
   database.exec("PRAGMA foreign_keys = ON");
 
   const versionRow = database.prepare("PRAGMA user_version").get();
@@ -1288,9 +1358,22 @@ async function initializeDatabase() {
 
   if (schemaVersion === 4) {
     migrateToVersionFive(database);
+    schemaVersion = 5;
+  }
+
+  if (schemaVersion === 5) {
+    migrateToVersionSix(database);
   }
 
   return database;
+}
+
+export function getDatabasePath() {
+  return path.join(process.cwd(), "data", "sias.db");
+}
+
+export function replaceDatabaseConnection(database: DatabaseSync) {
+  globalForSias.__siasDatabasePromise = Promise.resolve(database);
 }
 
 export function getDatabase(): Promise<DatabaseSync> {

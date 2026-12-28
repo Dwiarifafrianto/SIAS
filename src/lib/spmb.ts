@@ -4,6 +4,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { chmod, mkdir, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { DatabaseSync } from "node:sqlite";
+import { recordActivity } from "@/lib/activity";
 
 const privateUploadDirectory = path.join(
   process.cwd(),
@@ -521,6 +522,14 @@ export async function submitSpmbApplication(
            VALUES (?, 'diajukan', 'Pendaftaran diterima.')`,
         )
         .run(applicantId);
+      recordActivity(
+        database,
+        null,
+        "spmb.pendaftaran.dikirim",
+        "pendaftar",
+        applicantId,
+        "Pendaftar publik",
+      );
 
       return { id: applicantId, nomorPendaftaran: applicationNumber };
     });

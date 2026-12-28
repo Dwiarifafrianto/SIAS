@@ -1,20 +1,31 @@
 import { NextResponse } from "next/server";
 import { getDatabase } from "@/lib/db";
 import { SpmbError, submitSpmbApplication } from "@/lib/spmb";
+import {
+  readLimitedFormData,
+  RequestBodyTooLargeError,
+} from "@/lib/request-body";
+
+const maximumRequestBytes = 9 * 1024 * 1024;
 
 export async function POST(request: Request) {
-  const contentLength = Number(request.headers.get("content-length") ?? 0);
-  if (contentLength > 9 * 1024 * 1024) {
+  if (!request.headers.get("content-type")?.includes("multipart/form-data")) {
     return NextResponse.json(
-      { pesan: "Ukuran seluruh permintaan maksimal 9 MB." },
-      { status: 413 },
+      { pesan: "Formulir pendaftaran harus menggunakan multipart/form-data." },
+      { status: 415 },
     );
   }
 
   let formData: FormData;
   try {
-    formData = await request.formData();
-  } catch {
+    formData = await readLimitedFormData(request, maximumRequestBytes);
+  } catch (error) {
+    if (error instanceof RequestBodyTooLargeError) {
+      return NextResponse.json(
+        { pesan: "Ukuran seluruh permintaan maksimal 9 MB." },
+        { status: 413 },
+      );
+    }
     return NextResponse.json(
       { pesan: "Format formulir pendaftaran tidak valid." },
       { status: 400 },

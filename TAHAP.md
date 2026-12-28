@@ -3,7 +3,7 @@
 **Produk:** Sistem Informasi Administrasi Sekolah (SIAS)  
 **Versi roadmap:** 1.0  
 **Acuan utama:** `PRD.md`  
-**Status:** Tahap 1–6 selesai; Tahap 7 berikutnya
+**Status:** Tahap 1–7 selesai; Tahap 8 berikutnya
 
 ---
 
@@ -385,38 +385,38 @@ Memastikan aplikasi aman, data dapat dipulihkan, dan aktivitas penting dapat dit
 ### Pekerjaan
 
 **Aktivitas**
-- [ ] Catat login dan logout.
-- [ ] Catat perubahan data penting.
-- [ ] Catat pengguna, waktu, dan jenis aktivitas.
-- [ ] Hindari menyimpan password atau token ke log.
+- [x] Catat login dan logout.
+- [x] Catat perubahan data penting.
+- [x] Catat pengguna, waktu, dan jenis aktivitas.
+- [x] Hindari menyimpan password atau token ke log.
 
 **Keamanan**
-- [ ] Validasi semua input di server.
-- [ ] Gunakan query SQL berparameter.
-- [ ] Terapkan pemeriksaan hak akses di server.
-- [ ] Atur cookie sesi dengan benar.
-- [ ] Terapkan pembatasan ukuran dan tipe file unggahan.
-- [ ] Cegah akses langsung ke file privat.
-- [ ] Tangani error tanpa membocorkan informasi internal.
-- [ ] Tinjau perlindungan CSRF sesuai pola autentikasi dan endpoint.
+- [x] Validasi semua input di server.
+- [x] Gunakan query SQL berparameter.
+- [x] Terapkan pemeriksaan hak akses di server.
+- [x] Atur cookie sesi dengan benar.
+- [x] Terapkan pembatasan ukuran dan tipe file unggahan.
+- [x] Cegah akses langsung ke file privat.
+- [x] Tangani error tanpa membocorkan informasi internal.
+- [x] Tinjau perlindungan CSRF sesuai pola autentikasi dan endpoint.
 
 **Backup dan restore**
-- [ ] Buat fitur backup database.
-- [ ] Simpan backup pada lokasi yang aman dan terpisah dari file database aktif.
-- [ ] Buat daftar riwayat backup.
-- [ ] Buat proses restore dengan konfirmasi administrator.
-- [ ] Pastikan database konsisten sebelum dan sesudah backup.
-- [ ] Uji pemulihan dari file backup.
-- [ ] Dokumentasikan prosedur backup dan restore.
+- [x] Buat fitur backup database.
+- [x] Simpan backup pada lokasi yang aman dan terpisah dari file database aktif.
+- [x] Buat daftar riwayat backup.
+- [x] Buat proses restore dengan konfirmasi administrator.
+- [x] Pastikan database konsisten sebelum dan sesudah backup.
+- [x] Uji pemulihan dari file backup.
+- [x] Dokumentasikan prosedur backup dan restore.
 
 ### Kriteria selesai
 
-- [ ] Aktivitas penting tercatat.
-- [ ] API terlindungi.
-- [ ] File privat tidak dapat diakses tanpa izin.
-- [ ] Backup berhasil dibuat.
-- [ ] Restore berhasil diuji pada salinan database.
-- [ ] Prosedur pemulihan terdokumentasi.
+- [x] Aktivitas penting tercatat.
+- [x] API terlindungi.
+- [x] File privat tidak dapat diakses tanpa izin.
+- [x] Backup berhasil dibuat.
+- [x] Restore berhasil diuji pada salinan database.
+- [x] Prosedur pemulihan terdokumentasi.
 
 ---
 

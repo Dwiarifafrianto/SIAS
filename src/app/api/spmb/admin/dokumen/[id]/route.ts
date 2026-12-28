@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { NextResponse } from "next/server";
 import { authorizeApi } from "@/lib/api-auth";
+import { recordActivity } from "@/lib/activity";
 import { getDatabase } from "@/lib/db";
 import { getSpmbDocument, reviewSpmbDocument, SpmbError } from "@/lib/spmb";
 
@@ -45,7 +46,7 @@ export async function GET(_request: Request, context: RouteContext) {
 }
 
 export async function PATCH(request: Request, context: RouteContext) {
-  const authorization = await authorizeApi("spmb.verifikasi");
+  const authorization = await authorizeApi("spmb.verifikasi", request);
   if ("response" in authorization) return authorization.response;
   let body: unknown;
   try {
@@ -74,6 +75,14 @@ export async function PATCH(request: Request, context: RouteContext) {
       id,
       body as Record<string, unknown>,
       authorization.user.id,
+    );
+    recordActivity(
+      database,
+      authorization.user.id,
+      "spmb.dokumen.ditinjau",
+      "dokumen_spmb",
+      id,
+      authorization.user.nama,
     );
     return NextResponse.json({ berhasil: true, data: { id } });
   } catch (error) {

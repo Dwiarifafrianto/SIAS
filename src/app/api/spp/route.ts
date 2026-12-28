@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { authorizeApi } from "@/lib/api-auth";
+import { recordActivity } from "@/lib/activity";
 import { getDatabase } from "@/lib/db";
 import {
   createSppBill,
@@ -72,7 +73,7 @@ export async function POST(request: Request) {
   if ("response" in parsed) return parsed.response;
   const permission =
     parsed.body.aksi === "pembayaran" ? "spp.bayar" : "spp.ubah";
-  const authorization = await authorizeApi(permission);
+  const authorization = await authorizeApi(permission, request);
   if ("response" in authorization) return authorization.response;
   try {
     const database = await getDatabase();
@@ -90,6 +91,20 @@ export async function POST(request: Request) {
         { status: 400 },
       );
     }
+    const action =
+      parsed.body.aksi === "jenis_tagihan"
+        ? "spp.jenis_tagihan.dibuat"
+        : parsed.body.aksi === "tagihan"
+          ? "spp.tagihan.dibuat"
+          : "spp.pembayaran.dicatat";
+    recordActivity(
+      database,
+      authorization.user.id,
+      action,
+      "spp",
+      id,
+      authorization.user.nama,
+    );
     return NextResponse.json(
       { berhasil: true, data: { id } },
       { status: 201 },
@@ -100,13 +115,21 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  const authorization = await authorizeApi("spp.ubah");
+  const authorization = await authorizeApi("spp.ubah", request);
   if ("response" in authorization) return authorization.response;
   const parsed = await readJson(request);
   if ("response" in parsed) return parsed.response;
   try {
     const database = await getDatabase();
     const id = updateSppRecord(database, parsed.body);
+    recordActivity(
+      database,
+      authorization.user.id,
+      "spp.data.diubah",
+      "spp",
+      id,
+      authorization.user.nama,
+    );
     return NextResponse.json({ berhasil: true, data: { id } });
   } catch (error) {
     return failure(error, "Gagal memperbarui data SPP:");
