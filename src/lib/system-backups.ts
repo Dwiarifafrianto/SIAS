@@ -19,18 +19,14 @@ import { recordActivity } from "@/lib/activity";
 import {
   getDatabase,
   getDatabasePath,
+  getDataDirectory,
   replaceDatabaseConnection,
 } from "@/lib/db";
 
 const currentSchemaVersion = 6;
 const backupFilePattern =
   /^sias-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z-[a-f0-9-]{36}\.db$/;
-const backupDirectory = path.join(
-  process.cwd(),
-  "data",
-  "private",
-  "backups",
-);
+const backupDirectory = path.join(getDataDirectory(), "private", "backups");
 
 let operationQueue = Promise.resolve();
 

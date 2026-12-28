@@ -20,6 +20,11 @@ administrator awal dibuat otomatis dan kredensial sementara ditampilkan satu
 kali pada terminal server. Simpan kata sandi tersebut dengan aman; kata sandi
 tidak ditulis ke file proyek.
 
+Untuk menyimpan data di luar direktori aplikasi (disarankan pada server),
+tetapkan `SIAS_DATA_DIR` ke direktori persisten yang hanya dapat diakses oleh
+akun layanan SIAS. Database dan berkas privat disimpan di sana; jika variabel
+ini kosong, lokasi default tetap `data` di direktori proyek.
+
 Untuk menentukan kredensial sebelum database dibuat, salin `.env.example` ke
 `.env.local`, lalu isi `SIAS_ADMIN_EMAIL` dan `SIAS_ADMIN_PASSWORD`. Kata sandi
 harus memiliki panjang 12–72 byte UTF-8. Kredensial tidak dapat diganti dengan
@@ -35,6 +40,14 @@ dimasukkan ke repository atau dokumentasi publik.
 npm run lint
 npm run typecheck
 npm run build
+```
+
+Pengujian browser MVP menggunakan Chromium dan direktori data sementara yang
+terpisah dari `data/` proyek:
+
+```bash
+npx playwright install chromium
+npm run test:e2e
 ```
 
 Halaman pendaftaran publik tersedia di `/spmb`; calon murid dapat memeriksa
@@ -80,3 +93,6 @@ dengan titik waktu backup; berkas unggahan tidak diubah.
 
 Tahap yang sudah selesai dan urutan pengembangan selanjutnya dicatat di
 [TAHAP.md](./TAHAP.md).
+
+Panduan operasional tersedia di [panduan administrator](./docs/panduan-administrator.md)
+dan [panduan rilis VPS Linux](./docs/panduan-rilis-vps.md).

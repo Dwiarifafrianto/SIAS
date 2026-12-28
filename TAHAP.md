@@ -429,43 +429,43 @@ Memastikan fitur yang termasuk rilis berjalan stabil dan aplikasi siap dipasang 
 ### Pekerjaan
 
 **Pengujian fungsional**
-- [ ] Uji login dan logout.
-- [ ] Uji hak akses setiap peran.
-- [ ] Uji CRUD data siswa, wali, guru, dan kelas.
-- [ ] Uji pencarian, filter, dan validasi.
-- [ ] Uji alur SPMB dari pendaftaran sampai konversi siswa.
-- [ ] Uji dashboard dan laporan.
-- [ ] Uji ekspor Excel.
-- [ ] Uji backup dan restore.
+- [x] Uji login dan logout.
+- [x] Uji hak akses setiap peran.
+- [x] Uji CRUD data siswa, wali, guru, dan kelas.
+- [x] Uji pencarian, filter, dan validasi.
+- [x] Uji alur SPMB dari pendaftaran sampai konversi siswa.
+- [x] Uji dashboard dan laporan.
+- [x] Uji ekspor Excel.
+- [x] Uji backup dan restore.
 
 **Pengujian teknis**
-- [ ] Jalankan `npm run build`.
-- [ ] Periksa error TypeScript dan lint.
-- [ ] Periksa log server.
-- [ ] Uji tampilan pada lebar HP mulai 360 px.
-- [ ] Uji tampilan tablet dan laptop.
-- [ ] Uji keadaan kosong, loading, sukses, dan error.
-- [ ] Uji data dengan jumlah yang lebih besar dari data contoh.
-- [ ] Uji akses bersamaan sesuai perkiraan penggunaan.
+- [x] Jalankan `npm run build`.
+- [x] Periksa error TypeScript dan lint.
+- [x] Periksa log server.
+- [x] Uji tampilan pada lebar HP mulai 360 px.
+- [x] Uji tampilan tablet dan laptop.
+- [x] Uji keadaan kosong, loading, sukses, dan error.
+- [x] Uji data dengan jumlah yang lebih besar dari data contoh.
+- [x] Uji akses bersamaan sesuai perkiraan penggunaan.
 
 **Persiapan rilis**
-- [ ] Siapkan panduan instalasi.
-- [ ] Siapkan panduan administrator.
-- [ ] Siapkan prosedur backup.
+- [x] Siapkan panduan instalasi.
+- [x] Siapkan panduan administrator.
+- [x] Siapkan prosedur backup.
 - [ ] Ganti kredensial awal.
-- [ ] Pastikan konfigurasi produksi aman.
-- [ ] Tentukan lokasi penyimpanan database dan dokumen.
-- [ ] Tentukan strategi backup di server.
-- [ ] Lakukan uji pemulihan sebelum aplikasi dipakai secara operasional.
+- [x] Pastikan konfigurasi produksi aman.
+- [x] Tentukan lokasi penyimpanan database dan dokumen.
+- [x] Tentukan strategi backup di server.
+- [x] Lakukan uji pemulihan sebelum aplikasi dipakai secara operasional.
 
 ### Kriteria selesai
 
-- [ ] Seluruh kriteria MVP pada `PRD.md` terpenuhi.
-- [ ] `npm run build` berhasil tanpa error.
-- [ ] Tidak ada alur MVP utama yang hanya berupa tampilan.
-- [ ] Pengujian alur pengguna utama berhasil.
-- [ ] Backup dan restore telah diuji.
-- [ ] Dokumentasi penggunaan tersedia.
+- [x] Seluruh kriteria MVP pada `PRD.md` terpenuhi.
+- [x] `npm run build` berhasil tanpa error.
+- [x] Tidak ada alur MVP utama yang hanya berupa tampilan.
+- [x] Pengujian alur pengguna utama berhasil.
+- [x] Backup dan restore telah diuji.
+- [x] Dokumentasi penggunaan tersedia.
 - [ ] Aplikasi siap dipasang pada lingkungan target yang telah dipilih.
 
 ---

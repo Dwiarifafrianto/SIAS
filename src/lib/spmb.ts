@@ -5,10 +5,10 @@ import { chmod, mkdir, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { recordActivity } from "@/lib/activity";
+import { getDataDirectory } from "@/lib/db";
 
 const privateUploadDirectory = path.join(
-  process.cwd(),
-  "data",
+  getDataDirectory(),
   "private",
   "spmb",
 );

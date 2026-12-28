@@ -1317,7 +1317,7 @@ function migrateToVersionSix(database: DatabaseSync) {
 }
 
 async function initializeDatabase() {
-  const dataDirectory = path.join(process.cwd(), "data");
+  const dataDirectory = getDataDirectory();
   await mkdir(dataDirectory, { recursive: true, mode: 0o700 });
   await chmod(dataDirectory, 0o700);
 
@@ -1369,7 +1369,14 @@ async function initializeDatabase() {
 }
 
 export function getDatabasePath() {
-  return path.join(process.cwd(), "data", "sias.db");
+  return path.join(getDataDirectory(), "sias.db");
+}
+
+export function getDataDirectory() {
+  const configuredDirectory = process.env.SIAS_DATA_DIR?.trim();
+  return configuredDirectory
+    ? path.resolve(configuredDirectory)
+    : path.join(process.cwd(), "data");
 }
 
 export function replaceDatabaseConnection(database: DatabaseSync) {
