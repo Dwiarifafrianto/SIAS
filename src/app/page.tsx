@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { BookOpenCheck, CalendarDays, GraduationCap, Users } from "lucide-react";
 import {
   Card,
@@ -148,17 +149,39 @@ export default async function HomePage() {
         ) : null}
 
         <section className="grid gap-4 lg:grid-cols-2">
-          <Card>
-            <CardHeader className="flex-row items-center gap-3 space-y-0">
-              <CalendarDays aria-hidden="true" className="size-5 text-muted-foreground" />
-              <div>
-                <CardTitle>Agenda sekolah</CardTitle>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Modul agenda belum tersedia pada tahap ini.
-                </p>
-              </div>
-            </CardHeader>
-          </Card>
+          {ringkasan.agenda !== null && (
+            <Card>
+              <CardHeader className="flex-row items-center justify-between gap-3 space-y-0">
+                <div className="flex items-center gap-3">
+                  <CalendarDays aria-hidden="true" className="size-5 text-muted-foreground" />
+                  <CardTitle>Agenda sekolah</CardTitle>
+                </div>
+                <Link href="/akademik/kalender" className="text-sm text-primary hover:underline">
+                  Lihat kalender
+                </Link>
+              </CardHeader>
+              <CardContent>
+                {ringkasan.agenda.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    Belum ada agenda sekolah mendatang.
+                  </p>
+                ) : (
+                  <ul className="space-y-3">
+                    {ringkasan.agenda.map((event) => (
+                      <li key={event.id} className="flex flex-col gap-1 border-b pb-3 last:border-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
+                        <span className="font-medium">{event.judul}</span>
+                        <span className="text-sm text-muted-foreground">
+                          {event.mulaiPada === event.selesaiPada
+                            ? event.mulaiPada
+                            : `${event.mulaiPada} – ${event.selesaiPada}`}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
+          )}
           <Card>
             <CardHeader className="flex-row items-center gap-3 space-y-0">
               <BookOpenCheck aria-hidden="true" className="size-5 text-muted-foreground" />

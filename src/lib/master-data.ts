@@ -294,6 +294,53 @@ function getOrCreatePosition(database: DatabaseSync, name: string | null) {
   return row.id;
 }
 
+function teacherForAccount(
+  database: DatabaseSync,
+  roleCode: string,
+  value: unknown,
+  userId?: number,
+) {
+  const teacherId = integer(
+    { guru_id: value },
+    "guru_id",
+    "Profil guru",
+    { minimum: 1 },
+  );
+  if (roleCode !== "guru") {
+    if (teacherId !== null) {
+      throw new MasterDataError(
+        "Profil guru hanya dapat ditautkan ke akun dengan peran Guru.",
+        400,
+      );
+    }
+    return null;
+  }
+  if (teacherId === null) {
+    throw new MasterDataError(
+      "Pilih profil guru untuk akun dengan peran Guru.",
+      400,
+    );
+  }
+
+  assertExists(
+    database,
+    "guru",
+    teacherId,
+    "Profil guru",
+    "status = 'aktif' AND diarsipkan_pada IS NULL",
+  );
+  const existing = database
+    .prepare("SELECT id FROM pengguna WHERE guru_id = ? AND id <> ?")
+    .get(teacherId, userId ?? -1);
+  if (existing) {
+    throw new MasterDataError(
+      "Profil guru tersebut sudah ditautkan ke akun lain.",
+      409,
+    );
+  }
+  return teacherId;
+}
+
 export function listMasterRecords(
   database: DatabaseSync,
   module: MasterModule,
@@ -301,8 +348,10 @@ export function listMasterRecords(
   const queries: Record<MasterModule, string> = {
     pengguna: `
       SELECT pengguna.id, pengguna.nama, pengguna.email, pengguna.peran_id,
+             pengguna.guru_id, guru.nama AS nama_guru,
              peran.nama AS nama_peran, pengguna.aktif, pengguna.is_demo
       FROM pengguna JOIN peran ON peran.id = pengguna.peran_id
+      LEFT JOIN guru ON guru.id = pengguna.guru_id
       ORDER BY pengguna.nama COLLATE NOCASE`,
     peran: `
       SELECT peran.id, peran.kode, peran.nama, peran.deskripsi,
@@ -393,6 +442,15 @@ export function getMasterOptions(
         .prepare("SELECT id AS value, nama AS label FROM peran ORDER BY id")
         .all()
         .map((row) => ({ value: String(row.value), label: String(row.label) })),
+      teachers: database
+        .prepare(
+          `SELECT guru.id AS value, guru.nama AS label
+           FROM guru
+           WHERE guru.status = 'aktif' AND guru.diarsipkan_pada IS NULL
+           ORDER BY guru.nama COLLATE NOCASE`,
+        )
+        .all()
+        .map((row) => ({ value: String(row.value), label: String(row.label) })),
     };
   }
 
@@ -445,13 +503,26 @@ export async function createMasterRecord(
     }
     assertExists(database, "peran", peranId, "Peran");
     assertUnique(database, "pengguna", "email", email, undefined, true);
+    const role = database.prepare("SELECT kode FROM peran WHERE id = ?").get(peranId);
+    if (typeof role?.kode !== "string") {
+      throw new MasterDataError("Peran tidak ditemukan.", 400);
+    }
+    const guruId = teacherForAccount(database, role.kode, body.guru_id);
     const passwordHash = await bcrypt.hash(password, 12);
     const result = database
       .prepare(
-        `INSERT INTO pengguna (nama, email, password_hash, peran_id, aktif, is_demo)
-         VALUES (?, ?, ?, ?, ?, 0)`,
+        `INSERT INTO pengguna
+           (nama, email, password_hash, peran_id, guru_id, aktif, is_demo)
+         VALUES (?, ?, ?, ?, ?, ?, 0)`,
       )
-      .run(nama, email, passwordHash, peranId, booleanValue(body, "aktif", true) ? 1 : 0);
+      .run(
+        nama,
+        email,
+        passwordHash,
+        peranId,
+        guruId,
+        booleanValue(body, "aktif", true) ? 1 : 0,
+      );
     return Number(result.lastInsertRowid);
   }
 
@@ -644,6 +715,18 @@ export async function updateMasterRecord(
     if (!table) {
       throw new MasterDataError("Data ini tidak dapat diarsipkan.", 400);
     }
+    if (
+      module === "guru" &&
+      archived &&
+      database
+        .prepare("SELECT id FROM pengguna WHERE guru_id = ? AND aktif = 1")
+        .get(id)
+    ) {
+      throw new MasterDataError(
+        "Putuskan atau nonaktifkan akun guru sebelum mengarsipkan profilnya.",
+        409,
+      );
+    }
     const result = archived
       ? database
           .prepare(
@@ -701,6 +784,7 @@ export async function updateMasterRecord(
     if (typeof newRole?.kode !== "string") {
       throw new MasterDataError("Peran tidak ditemukan.", 400);
     }
+    const guruId = teacherForAccount(database, newRole.kode, body.guru_id, id);
     const changingAdmin =
       current.kode_peran === "administrator" &&
       (newRole.kode !== "administrator" || !aktif);
@@ -734,18 +818,19 @@ export async function updateMasterRecord(
       database
         .prepare(
           `UPDATE pengguna
-           SET nama = ?, email = ?, peran_id = ?, aktif = ?, password_hash = ?
+           SET nama = ?, email = ?, peran_id = ?, guru_id = ?, aktif = ?,
+               password_hash = ?
            WHERE id = ?`,
         )
-        .run(nama, email, peranId, aktif ? 1 : 0, passwordHash, id);
+        .run(nama, email, peranId, guruId, aktif ? 1 : 0, passwordHash, id);
     } else {
       database
         .prepare(
           `UPDATE pengguna
-           SET nama = ?, email = ?, peran_id = ?, aktif = ?
+           SET nama = ?, email = ?, peran_id = ?, guru_id = ?, aktif = ?
            WHERE id = ?`,
         )
-        .run(nama, email, peranId, aktif ? 1 : 0, id);
+        .run(nama, email, peranId, guruId, aktif ? 1 : 0, id);
     }
     return id;
   }

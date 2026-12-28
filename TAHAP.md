@@ -3,7 +3,7 @@
 **Produk:** Sistem Informasi Administrasi Sekolah (SIAS)  
 **Versi roadmap:** 1.0  
 **Acuan utama:** `PRD.md`  
-**Status:** Tahap 1–4 selesai; Tahap 5 belum dimulai
+**Status:** Tahap 1–5 selesai; Tahap 6 belum dimulai
 
 ---
 
@@ -207,7 +207,7 @@ Menyediakan ringkasan administrasi dan laporan yang mengambil data langsung dari
 - [x] Tampilkan total guru/pegawai.
 - [x] Tampilkan total kelas.
 - [x] Tampilkan komposisi siswa laki-laki dan perempuan.
-- [x] Tampilkan informasi ketersediaan agenda; modul agenda belum tersedia.
+- [x] Tampilkan ringkasan agenda sekolah setelah modul kalender tersedia.
 - [x] Tampilkan ringkasan SPMB setelah data pendaftar tersedia pada Tahap 4.
 - [x] Tampilkan informasi bahwa data SPP belum tersedia jika modul pembayaran belum ada.
 - [x] Tampilkan statistik sesuai hak akses pengguna.
@@ -234,6 +234,9 @@ Menyediakan ringkasan administrasi dan laporan yang mengambil data langsung dari
 **Catatan status:** Ringkasan dashboard dan laporan SPMB kini membaca data
 pendaftaran aktual, mengecualikan data demo dari statistik dashboard, dan
 menandai data demo pada laporan.
+
+**Pembaruan Tahap 5:** Dashboard menampilkan hingga lima agenda mendatang
+non-demo kepada pengguna yang memiliki izin baca akademik.
 
 ---
 
@@ -302,22 +305,28 @@ Menambahkan kegiatan akademik yang diperlukan untuk operasional sekolah.
 
 ### Pekerjaan
 
-- [ ] Kalender akademik dan agenda sekolah.
-- [ ] Pengelolaan jadwal pelajaran.
-- [ ] Penugasan guru pada jadwal/mata pelajaran.
-- [ ] Pengelolaan absensi siswa.
-- [ ] Rekap absensi berdasarkan siswa, kelas, dan periode.
-- [ ] Input nilai.
-- [ ] Rekap nilai siswa.
-- [ ] Pengelolaan prestasi siswa.
+- [x] Kalender akademik dan agenda sekolah.
+- [x] Pengelolaan jadwal pelajaran.
+- [x] Penugasan guru pada jadwal/mata pelajaran.
+- [x] Pengelolaan absensi siswa.
+- [x] Rekap absensi berdasarkan siswa, kelas, dan periode.
+- [x] Input nilai.
+- [x] Rekap nilai siswa.
+- [x] Pengelolaan prestasi siswa.
 
 ### Kriteria selesai
 
-- [ ] Jadwal terhubung dengan kelas, guru, dan mata pelajaran.
-- [ ] Absensi tersimpan dengan tanggal dan status yang benar.
-- [ ] Nilai terhubung dengan siswa dan konteks akademik.
-- [ ] Rekap dapat ditampilkan dan difilter.
-- [ ] Hak akses guru dan operator diterapkan.
+- [x] Jadwal terhubung dengan kelas, guru, dan mata pelajaran.
+- [x] Absensi tersimpan dengan tanggal dan status yang benar.
+- [x] Nilai terhubung dengan siswa dan konteks akademik.
+- [x] Rekap dapat ditampilkan dan difilter.
+- [x] Hak akses guru dan operator diterapkan.
+
+**Catatan implementasi:** Akun Guru harus ditautkan ke satu profil guru aktif.
+Guru hanya melihat dan mengelola jadwal yang ditugaskan kepadanya; absensi dan
+nilai divalidasi terhadap roster kelas pada tanggal terkait. Kalender, jadwal,
+absensi, nilai, dan prestasi demo hanya dapat dilihat. Arsip jadwal tetap
+mempertahankan catatan untuk rekap historis.
 
 ---
 

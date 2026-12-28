@@ -44,5 +44,10 @@ status melalui `/spmb/hasil`. Petugas mengelola gelombang dan pendaftar di
 izin. Pastikan direktori `data` berada pada penyimpanan persisten dan termasuk
 dalam prosedur backup sekolah.
 
+Modul akademik tersedia melalui menu **Akademik**: kalender, jadwal, absensi,
+nilai, dan prestasi. Akun berperan Guru harus ditautkan ke profil guru aktif
+pada menu Pengguna agar hanya dapat mengakses jadwal yang ditugaskan kepadanya.
+Data contoh ditandai dan tidak dapat diubah.
+
 Tahap yang sudah selesai dan urutan pengembangan selanjutnya dicatat di
 [TAHAP.md](./TAHAP.md).

@@ -86,6 +86,13 @@ export function getMasterDefinition(
             options: options.roles,
           },
           {
+            name: "guru_id",
+            label: "Profil guru",
+            type: "select",
+            options: options.teachers,
+            help: "Wajib dipilih untuk akun dengan peran Guru.",
+          },
+          {
             name: "password",
             label: "Kata sandi awal",
             type: "password",
@@ -98,6 +105,7 @@ export function getMasterDefinition(
           { key: "nama", label: "Nama" },
           { key: "email", label: "Email" },
           { key: "nama_peran", label: "Peran" },
+          { key: "nama_guru", label: "Profil guru" },
           { key: "aktif", label: "Status", format: "boolean" },
         ],
       };

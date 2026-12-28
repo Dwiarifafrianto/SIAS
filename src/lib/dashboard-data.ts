@@ -14,9 +14,18 @@ export type StudentGenderSummary = {
   perempuan: number;
 };
 
+export type DashboardAgenda = {
+  id: number;
+  judul: string;
+  jenis: string;
+  mulaiPada: string;
+  selesaiPada: string;
+};
+
 export type DashboardSummary = {
   metrics: DashboardMetric[];
   gender: StudentGenderSummary | null;
+  agenda: DashboardAgenda[] | null;
 };
 
 function count(database: DatabaseSync, query: string) {
@@ -33,6 +42,7 @@ export function getDashboardSummary(
 ): DashboardSummary {
   const metrics: DashboardMetric[] = [];
   let gender: StudentGenderSummary | null = null;
+  let agenda: DashboardAgenda[] | null = null;
 
   if (user.izin.includes("siswa.baca")) {
     const jumlah = count(
@@ -120,5 +130,36 @@ export function getDashboardSummary(
     });
   }
 
-  return { metrics, gender };
+  if (user.izin.includes("akademik.baca")) {
+    agenda = database
+      .prepare(
+        `SELECT id, judul, jenis, mulai_pada, selesai_pada
+         FROM kalender_akademik
+         WHERE is_demo = 0 AND diarsipkan_pada IS NULL
+           AND selesai_pada >= date('now')
+         ORDER BY mulai_pada, id
+         LIMIT 5`,
+      )
+      .all()
+      .map((row) => {
+        if (
+          typeof row.id !== "number" ||
+          typeof row.judul !== "string" ||
+          typeof row.jenis !== "string" ||
+          typeof row.mulai_pada !== "string" ||
+          typeof row.selesai_pada !== "string"
+        ) {
+          throw new Error("The dashboard agenda query returned an invalid record.");
+        }
+        return {
+          id: row.id,
+          judul: row.judul,
+          jenis: row.jenis,
+          mulaiPada: row.mulai_pada,
+          selesaiPada: row.selesai_pada,
+        };
+      });
+  }
+
+  return { metrics, gender, agenda };
 }

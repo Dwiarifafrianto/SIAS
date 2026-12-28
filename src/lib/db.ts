@@ -11,7 +11,7 @@ type GlobalWithSiasDatabase = typeof globalThis & {
 };
 
 const globalForSias = globalThis as GlobalWithSiasDatabase;
-const currentSchemaVersion = 3;
+const currentSchemaVersion = 4;
 
 const hakAkses = [
   ["sekolah.baca", "Melihat profil sekolah"],
@@ -742,6 +742,262 @@ function migrateToVersionThree(database: DatabaseSync) {
   }
 }
 
+function migrateToVersionFour(database: DatabaseSync) {
+  database.exec("BEGIN IMMEDIATE");
+  try {
+    database.exec(`
+      ALTER TABLE pengguna
+        ADD COLUMN guru_id INTEGER REFERENCES guru(id) ON DELETE RESTRICT;
+      CREATE UNIQUE INDEX pengguna_guru_tertaut_idx
+        ON pengguna(guru_id) WHERE guru_id IS NOT NULL;
+
+      CREATE TABLE kalender_akademik (
+        id INTEGER PRIMARY KEY,
+        tahun_ajaran_id INTEGER NOT NULL
+          REFERENCES tahun_ajaran(id) ON DELETE RESTRICT,
+        judul TEXT NOT NULL,
+        jenis TEXT NOT NULL
+          CHECK (jenis IN ('agenda', 'ujian', 'libur', 'rapat', 'lainnya')),
+        mulai_pada TEXT NOT NULL,
+        selesai_pada TEXT NOT NULL,
+        deskripsi TEXT NOT NULL DEFAULT '',
+        is_demo INTEGER NOT NULL DEFAULT 0 CHECK (is_demo IN (0, 1)),
+        dibuat_oleh INTEGER REFERENCES pengguna(id) ON DELETE SET NULL,
+        diarsipkan_pada TEXT,
+        dibuat_pada TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        diperbarui_pada TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        CHECK (mulai_pada <= selesai_pada)
+      );
+
+      CREATE INDEX kalender_akademik_periode_idx
+        ON kalender_akademik(tahun_ajaran_id, mulai_pada);
+
+      CREATE TABLE jadwal (
+        id INTEGER PRIMARY KEY,
+        tahun_ajaran_id INTEGER NOT NULL
+          REFERENCES tahun_ajaran(id) ON DELETE RESTRICT,
+        kelas_id INTEGER NOT NULL REFERENCES kelas(id) ON DELETE RESTRICT,
+        mata_pelajaran_id INTEGER NOT NULL
+          REFERENCES mata_pelajaran(id) ON DELETE RESTRICT,
+        guru_id INTEGER NOT NULL REFERENCES guru(id) ON DELETE RESTRICT,
+        hari INTEGER NOT NULL CHECK (hari BETWEEN 0 AND 6),
+        mulai_pukul TEXT NOT NULL,
+        selesai_pukul TEXT NOT NULL,
+        ruangan TEXT,
+        is_demo INTEGER NOT NULL DEFAULT 0 CHECK (is_demo IN (0, 1)),
+        dibuat_oleh INTEGER REFERENCES pengguna(id) ON DELETE SET NULL,
+        diarsipkan_pada TEXT,
+        dibuat_pada TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        diperbarui_pada TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        CHECK (mulai_pukul < selesai_pukul)
+      );
+
+      CREATE INDEX jadwal_kelas_hari_idx
+        ON jadwal(tahun_ajaran_id, kelas_id, hari, mulai_pukul);
+      CREATE INDEX jadwal_guru_hari_idx
+        ON jadwal(tahun_ajaran_id, guru_id, hari, mulai_pukul);
+
+      CREATE TABLE absensi (
+        id INTEGER PRIMARY KEY,
+        siswa_id INTEGER NOT NULL REFERENCES siswa(id) ON DELETE RESTRICT,
+        jadwal_id INTEGER NOT NULL REFERENCES jadwal(id) ON DELETE RESTRICT,
+        tanggal TEXT NOT NULL,
+        status TEXT NOT NULL
+          CHECK (status IN ('hadir', 'sakit', 'izin', 'alpa')),
+        catatan TEXT,
+        dicatat_oleh INTEGER REFERENCES pengguna(id) ON DELETE SET NULL,
+        dibuat_pada TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        diperbarui_pada TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        UNIQUE (siswa_id, jadwal_id, tanggal)
+      );
+
+      CREATE INDEX absensi_tanggal_jadwal_idx
+        ON absensi(tanggal, jadwal_id, status);
+
+      CREATE TABLE nilai (
+        id INTEGER PRIMARY KEY,
+        siswa_id INTEGER NOT NULL REFERENCES siswa(id) ON DELETE RESTRICT,
+        jadwal_id INTEGER NOT NULL REFERENCES jadwal(id) ON DELETE RESTRICT,
+        judul TEXT NOT NULL,
+        jenis TEXT NOT NULL
+          CHECK (jenis IN ('tugas', 'ulangan', 'praktik', 'proyek', 'lainnya')),
+        nilai REAL NOT NULL CHECK (nilai BETWEEN 0 AND 100),
+        tanggal TEXT NOT NULL,
+        catatan TEXT,
+        dicatat_oleh INTEGER REFERENCES pengguna(id) ON DELETE SET NULL,
+        dibuat_pada TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        diperbarui_pada TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+      );
+
+      CREATE INDEX nilai_siswa_jadwal_tanggal_idx
+        ON nilai(siswa_id, jadwal_id, tanggal);
+
+      CREATE TABLE prestasi (
+        id INTEGER PRIMARY KEY,
+        siswa_id INTEGER NOT NULL REFERENCES siswa(id) ON DELETE RESTRICT,
+        tahun_ajaran_id INTEGER NOT NULL
+          REFERENCES tahun_ajaran(id) ON DELETE RESTRICT,
+        judul TEXT NOT NULL,
+        kategori TEXT NOT NULL
+          CHECK (kategori IN ('akademik', 'nonakademik')),
+        tingkat TEXT NOT NULL
+          CHECK (tingkat IN ('sekolah', 'kecamatan', 'kabupaten', 'provinsi', 'nasional', 'internasional')),
+        tanggal TEXT NOT NULL,
+        deskripsi TEXT NOT NULL DEFAULT '',
+        is_demo INTEGER NOT NULL DEFAULT 0 CHECK (is_demo IN (0, 1)),
+        dicatat_oleh INTEGER REFERENCES pengguna(id) ON DELETE SET NULL,
+        diarsipkan_pada TEXT,
+        dibuat_pada TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        diperbarui_pada TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+      );
+
+      CREATE INDEX prestasi_siswa_tanggal_idx
+        ON prestasi(siswa_id, tanggal);
+    `);
+
+    const permissions = [
+      ["akademik.baca", "Melihat kalender dan data akademik"],
+      ["akademik.ubah", "Mengelola kalender, jadwal, dan prestasi"],
+      ["akademik.absensi", "Mencatat dan mengubah absensi"],
+      ["akademik.nilai", "Mencatat dan mengubah nilai"],
+    ] as const;
+    const insertPermission = database.prepare(
+      "INSERT INTO izin (kode, nama) VALUES (?, ?)",
+    );
+    for (const permission of permissions) {
+      insertPermission.run(...permission);
+    }
+
+    const getRoleId = (code: string) => {
+      const row = database
+        .prepare("SELECT id FROM peran WHERE kode = ?")
+        .get(code);
+      if (typeof row?.id !== "number") {
+        throw new Error(`Peran ${code} tidak ditemukan saat migrasi akademik.`);
+      }
+      return row.id;
+    };
+    const getPermissionId = (code: string) => {
+      const row = database
+        .prepare("SELECT id FROM izin WHERE kode = ?")
+        .get(code);
+      if (typeof row?.id !== "number") {
+        throw new Error(`Izin ${code} tidak ditemukan saat migrasi akademik.`);
+      }
+      return row.id;
+    };
+    const grant = database.prepare(
+      "INSERT INTO peran_izin (peran_id, izin_id) VALUES (?, ?)",
+    );
+    const roles = {
+      administrator: getRoleId("administrator"),
+      operator: getRoleId("operator"),
+      guru: getRoleId("guru"),
+      kepalaSekolah: getRoleId("kepala_sekolah"),
+    };
+    for (const [code] of permissions) {
+      const permissionId = getPermissionId(code);
+      grant.run(roles.administrator, permissionId);
+      if (code !== "akademik.baca") {
+        grant.run(roles.operator, permissionId);
+      } else {
+        grant.run(roles.operator, permissionId);
+        grant.run(roles.guru, permissionId);
+        grant.run(roles.kepalaSekolah, permissionId);
+      }
+      if (code === "akademik.absensi" || code === "akademik.nilai") {
+        grant.run(roles.guru, permissionId);
+      }
+    }
+
+    const demoYear = database
+      .prepare(
+        `SELECT id, mulai_pada FROM tahun_ajaran
+         WHERE is_demo = 1 ORDER BY id LIMIT 1`,
+      )
+      .get();
+    const demoClass = database
+      .prepare("SELECT id FROM kelas WHERE is_demo = 1 ORDER BY id LIMIT 1")
+      .get();
+    const demoStudent = database
+      .prepare("SELECT id FROM siswa WHERE is_demo = 1 ORDER BY id LIMIT 1")
+      .get();
+    const demoSubject = database
+      .prepare("SELECT id FROM mata_pelajaran WHERE is_demo = 1 ORDER BY id LIMIT 1")
+      .get();
+    const demoTeacher = database
+      .prepare("SELECT id FROM guru WHERE is_demo = 1 ORDER BY id LIMIT 1")
+      .get();
+    if (
+      typeof demoYear?.id !== "number" ||
+      typeof demoYear.mulai_pada !== "string" ||
+      typeof demoClass?.id !== "number" ||
+      typeof demoStudent?.id !== "number" ||
+      typeof demoSubject?.id !== "number" ||
+      typeof demoTeacher?.id !== "number"
+    ) {
+      throw new Error("Data demo akademik tidak lengkap untuk migrasi.");
+    }
+
+    const demoDate = `${demoYear.mulai_pada.slice(0, 4)}-07-06`;
+    database
+      .prepare(
+        `INSERT INTO kalender_akademik
+           (tahun_ajaran_id, judul, jenis, mulai_pada, selesai_pada,
+            deskripsi, is_demo)
+         VALUES (?, 'Contoh kegiatan sekolah', 'agenda', ?, ?, ?, 1)`,
+      )
+      .run(
+        demoYear.id,
+        demoYear.mulai_pada,
+        demoYear.mulai_pada,
+        "Agenda contoh untuk data demo.",
+      );
+    const demoSchedule = database
+      .prepare(
+        `INSERT INTO jadwal
+           (tahun_ajaran_id, kelas_id, mata_pelajaran_id, guru_id,
+            hari, mulai_pukul, selesai_pukul, ruangan, is_demo)
+         VALUES (?, ?, ?, ?, 1, '07:00', '08:00', 'Ruang A', 1)`,
+      )
+      .run(
+        demoYear.id,
+        demoClass.id,
+        demoSubject.id,
+        demoTeacher.id,
+      );
+    const scheduleId = Number(demoSchedule.lastInsertRowid);
+    database
+      .prepare(
+        `INSERT INTO absensi (siswa_id, jadwal_id, tanggal, status, catatan)
+         VALUES (?, ?, ?, 'hadir', 'Contoh absensi demo.')`,
+      )
+      .run(demoStudent.id, scheduleId, demoDate);
+    database
+      .prepare(
+        `INSERT INTO nilai
+           (siswa_id, jadwal_id, judul, jenis, nilai, tanggal, catatan)
+         VALUES (?, ?, 'Contoh tugas', 'tugas', 85, ?, 'Contoh nilai demo.')`,
+      )
+      .run(demoStudent.id, scheduleId, demoDate);
+    database
+      .prepare(
+        `INSERT INTO prestasi
+           (siswa_id, tahun_ajaran_id, judul, kategori, tingkat, tanggal,
+            deskripsi, is_demo)
+         VALUES (?, ?, 'Contoh prestasi akademik', 'akademik',
+                 'sekolah', ?, 'Prestasi contoh untuk data demo.', 1)`,
+      )
+      .run(demoStudent.id, demoYear.id, demoDate);
+
+    database.exec("PRAGMA user_version = 4");
+    database.exec("COMMIT");
+  } catch (error) {
+    database.exec("ROLLBACK");
+    throw error;
+  }
+}
+
 async function initializeDatabase() {
   const dataDirectory = path.join(process.cwd(), "data");
   await mkdir(dataDirectory, { recursive: true });
@@ -771,6 +1027,11 @@ async function initializeDatabase() {
 
   if (schemaVersion === 2) {
     migrateToVersionThree(database);
+    schemaVersion = 3;
+  }
+
+  if (schemaVersion === 3) {
+    migrateToVersionFour(database);
   }
 
   return database;

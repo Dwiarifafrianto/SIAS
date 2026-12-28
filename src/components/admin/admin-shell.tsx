@@ -99,6 +99,12 @@ const navigasi: NavigationItem[] = [
     permission: "mata_pelajaran.baca",
   },
   {
+    href: "/akademik/kalender",
+    label: "Akademik",
+    icon: "CalendarDays",
+    permission: "akademik.baca",
+  },
+  {
     href: "/spmb/admin",
     label: "SPMB",
     icon: "ClipboardList",
