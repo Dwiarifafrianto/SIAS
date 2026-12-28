@@ -17,3 +17,16 @@ export async function requirePagePermission(
 
   return user;
 }
+
+export async function requireAnyPagePermission(permissions: string[]) {
+  const user = await getCurrentUser();
+  if (!user) {
+    redirect("/login");
+  }
+
+  if (!permissions.some((permission) => hasPermission(user, permission))) {
+    notFound();
+  }
+
+  return user;
+}

@@ -6,6 +6,7 @@ import {
   BookOpen,
   Building2,
   CalendarDays,
+  FileSpreadsheet,
   House,
   Menu,
   School,
@@ -34,7 +35,8 @@ type NavigationItem = {
     | "UsersRound"
     | "UserRound"
     | "CalendarDays"
-    | "BookOpen";
+    | "BookOpen"
+    | "FileSpreadsheet";
 };
 
 const ikonNavigasi = {
@@ -46,6 +48,7 @@ const ikonNavigasi = {
   UserRound,
   CalendarDays,
   BookOpen,
+  FileSpreadsheet,
 };
 
 export function MobileNavigation({

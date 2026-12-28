@@ -3,7 +3,7 @@
 **Produk:** Sistem Informasi Administrasi Sekolah (SIAS)  
 **Versi roadmap:** 1.0  
 **Acuan utama:** `PRD.md`  
-**Status:** Tahap 2 selesai; tahap berikutnya belum dimulai
+**Status:** Tahap 3 sebagian; laporan SPMB menunggu Tahap 4
 
 ---
 
@@ -203,32 +203,36 @@ Menyediakan ringkasan administrasi dan laporan yang mengambil data langsung dari
 ### Pekerjaan
 
 **Dashboard**
-- [ ] Tampilkan total siswa.
-- [ ] Tampilkan total guru/pegawai.
-- [ ] Tampilkan total kelas.
-- [ ] Tampilkan komposisi siswa laki-laki dan perempuan.
-- [ ] Tampilkan agenda sekolah jika modul agenda tersedia.
-- [ ] Tampilkan ringkasan SPMB.
-- [ ] Tampilkan informasi SPP jika data pembayaran tersedia.
-- [ ] Tampilkan statistik sesuai hak akses pengguna.
-- [ ] Tambahkan keadaan kosong ketika belum ada data.
+- [x] Tampilkan total siswa.
+- [x] Tampilkan total guru/pegawai.
+- [x] Tampilkan total kelas.
+- [x] Tampilkan komposisi siswa laki-laki dan perempuan.
+- [x] Tampilkan informasi ketersediaan agenda; modul agenda belum tersedia.
+- [ ] Tampilkan ringkasan SPMB setelah data pendaftar tersedia pada Tahap 4.
+- [x] Tampilkan informasi bahwa data SPP belum tersedia jika modul pembayaran belum ada.
+- [x] Tampilkan statistik sesuai hak akses pengguna.
+- [x] Tambahkan keadaan kosong ketika belum ada data sekolah non-demo.
 
 **Laporan**
-- [ ] Laporan data siswa.
-- [ ] Laporan data guru/pegawai.
-- [ ] Laporan data kelas.
-- [ ] Laporan pendaftar SPMB.
-- [ ] Filter laporan.
-- [ ] Ekspor ke Excel menggunakan ExcelJS.
-- [ ] Pastikan data hasil ekspor sesuai filter yang dipilih.
+- [x] Laporan data siswa.
+- [x] Laporan data guru/pegawai.
+- [x] Laporan data kelas.
+- [ ] Laporan pendaftar SPMB setelah modul dan skema pendaftar tersedia pada Tahap 4.
+- [x] Filter laporan.
+- [x] Ekspor ke Excel menggunakan ExcelJS.
+- [x] Pastikan data hasil ekspor sesuai filter yang dipilih.
 
 ### Kriteria selesai
 
-- [ ] Angka dashboard berasal dari database, bukan angka statis.
-- [ ] Dashboard menampilkan keadaan kosong dengan benar.
-- [ ] Laporan dapat difilter.
-- [ ] File Excel dapat dibuka dan isinya sesuai.
-- [ ] Hak akses laporan diterapkan.
+- [x] Angka dashboard berasal dari database, bukan angka statis.
+- [x] Dashboard menampilkan keadaan kosong dengan benar.
+- [x] Laporan data master yang tersedia dapat difilter.
+- [x] File Excel dapat dibuka dan isinya sesuai untuk laporan data master.
+- [x] Hak akses laporan diterapkan.
+
+**Catatan status:** Laporan dan ringkasan SPMB belum dibuat karena tabel dan modul
+pendaftarnya baru dijadwalkan pada Tahap 4. Dashboard menyatakan modul yang belum
+tersedia dan tidak menampilkan angka contoh sebagai statistik sekolah.
 
 ---
 

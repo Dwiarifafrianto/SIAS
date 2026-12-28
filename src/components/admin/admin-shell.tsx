@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {
   BookOpen,
+  FileSpreadsheet,
   Building2,
   CalendarDays,
   House,
@@ -26,8 +27,10 @@ type NavigationItem = {
     | "UsersRound"
     | "UserRound"
     | "CalendarDays"
-    | "BookOpen";
+    | "BookOpen"
+    | "FileSpreadsheet";
   permission?: string;
+  permissions?: string[];
 };
 
 type AdminShellProps = {
@@ -93,6 +96,12 @@ const navigasi: NavigationItem[] = [
     icon: "BookOpen",
     permission: "mata_pelajaran.baca",
   },
+  {
+    href: "/laporan",
+    label: "Laporan",
+    icon: "FileSpreadsheet",
+    permissions: ["siswa.baca", "guru.baca", "kelas.baca"],
+  },
 ];
 
 const ikonNavigasi = {
@@ -104,6 +113,7 @@ const ikonNavigasi = {
   UserRound,
   CalendarDays,
   BookOpen,
+  FileSpreadsheet,
 };
 
 export function AdminShell({
@@ -113,7 +123,12 @@ export function AdminShell({
   children,
 }: AdminShellProps) {
   const tautan = navigasi.filter(
-    (item) => !item.permission || pengguna.izin.includes(item.permission),
+    (item) =>
+      (!item.permission || pengguna.izin.includes(item.permission)) &&
+      (!item.permissions ||
+        item.permissions.some((permission) =>
+          pengguna.izin.includes(permission),
+        )),
   );
 
   return (

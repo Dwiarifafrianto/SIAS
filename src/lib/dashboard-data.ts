@@ -1,0 +1,99 @@
+import "server-only";
+
+import type { DatabaseSync } from "node:sqlite";
+import type { AuthenticatedUser } from "@/lib/auth";
+
+export type DashboardMetric = {
+  label: string;
+  value: number;
+  description: string;
+};
+
+export type StudentGenderSummary = {
+  lakiLaki: number;
+  perempuan: number;
+};
+
+export type DashboardSummary = {
+  metrics: DashboardMetric[];
+  gender: StudentGenderSummary | null;
+};
+
+function count(database: DatabaseSync, query: string) {
+  const row = database.prepare(query).get();
+  if (typeof row?.jumlah !== "number") {
+    throw new Error("The dashboard metric query returned an invalid count.");
+  }
+  return row.jumlah;
+}
+
+export function getDashboardSummary(
+  database: DatabaseSync,
+  user: AuthenticatedUser,
+): DashboardSummary {
+  const metrics: DashboardMetric[] = [];
+  let gender: StudentGenderSummary | null = null;
+
+  if (user.izin.includes("siswa.baca")) {
+    const jumlah = count(
+      database,
+      `SELECT COUNT(*) AS jumlah FROM siswa
+       WHERE diarsipkan_pada IS NULL AND is_demo = 0`,
+    );
+    const komposisi = database
+      .prepare(
+        `SELECT
+           SUM(CASE WHEN jenis_kelamin = 'L' THEN 1 ELSE 0 END) AS laki_laki,
+           SUM(CASE WHEN jenis_kelamin = 'P' THEN 1 ELSE 0 END) AS perempuan
+         FROM siswa
+        WHERE diarsipkan_pada IS NULL AND is_demo = 0`,
+      )
+      .get();
+
+    metrics.push({
+      label: "Total siswa",
+      value: jumlah,
+      description:
+        jumlah === 0
+          ? "Belum ada data siswa sekolah."
+          : "Tidak termasuk data demo atau arsip.",
+    });
+    gender = {
+      lakiLaki: Number(komposisi?.laki_laki ?? 0),
+      perempuan: Number(komposisi?.perempuan ?? 0),
+    };
+  }
+
+  if (user.izin.includes("guru.baca")) {
+    const jumlah = count(
+      database,
+      `SELECT COUNT(*) AS jumlah FROM guru
+       WHERE diarsipkan_pada IS NULL AND is_demo = 0`,
+    );
+    metrics.push({
+      label: "Total guru/pegawai",
+      value: jumlah,
+      description:
+        jumlah === 0
+          ? "Belum ada data guru/pegawai sekolah."
+          : "Tidak termasuk data demo atau arsip.",
+    });
+  }
+
+  if (user.izin.includes("kelas.baca")) {
+    const jumlah = count(
+      database,
+      "SELECT COUNT(*) AS jumlah FROM kelas WHERE diarsipkan_pada IS NULL AND is_demo = 0",
+    );
+    metrics.push({
+      label: "Kelas",
+      value: jumlah,
+      description:
+        jumlah === 0
+          ? "Belum ada data kelas sekolah."
+          : "Tidak termasuk data demo atau arsip.",
+    });
+  }
+
+  return { metrics, gender };
+}
