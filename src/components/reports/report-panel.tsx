@@ -244,6 +244,31 @@ export function ReportPanel({
                 </select>
               </div>
             ) : null}
+            {module === "spmb" ? (
+              <div className="space-y-2">
+                <Label htmlFor="status-laporan">Status pendaftaran</Label>
+                <select
+                  id="status-laporan"
+                  value={filters.status}
+                  onChange={(event) =>
+                    setFilters((current) => ({
+                      ...current,
+                      status: event.target.value,
+                    }))
+                  }
+                  className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm"
+                >
+                  <option value="">Semua status</option>
+                  <option value="diajukan">Diajukan</option>
+                  <option value="perlu_perbaikan">Perlu perbaikan</option>
+                  <option value="terverifikasi">Terverifikasi</option>
+                  <option value="dalam_seleksi">Dalam seleksi</option>
+                  <option value="diterima">Diterima</option>
+                  <option value="tidak_diterima">Tidak diterima</option>
+                  <option value="registrasi_ulang">Registrasi ulang</option>
+                </select>
+              </div>
+            ) : null}
             {module === "siswa" ? (
               <div className="space-y-2">
                 <Label htmlFor="gender-laporan">Jenis kelamin</Label>
@@ -340,15 +365,6 @@ export function ReportPanel({
             </div>
           )}
         </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Laporan pendaftar SPMB</CardTitle>
-          <p className="text-sm text-muted-foreground">
-            Belum tersedia. Modul dan data SPMB dijadwalkan pada Tahap 4.
-          </p>
-        </CardHeader>
       </Card>
     </div>
   );

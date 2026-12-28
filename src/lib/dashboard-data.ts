@@ -95,5 +95,30 @@ export function getDashboardSummary(
     });
   }
 
+  if (user.izin.includes("spmb.baca")) {
+    const applicants = database
+      .prepare(
+        `SELECT COUNT(*) AS total,
+                SUM(CASE WHEN status IN ('diajukan', 'perlu_perbaikan',
+                                         'terverifikasi', 'dalam_seleksi')
+                         THEN 1 ELSE 0 END) AS diproses,
+                SUM(CASE WHEN status IN ('diterima', 'registrasi_ulang')
+                         THEN 1 ELSE 0 END) AS diterima
+         FROM pendaftar WHERE is_demo = 0`,
+      )
+      .get();
+    if (typeof applicants?.total !== "number") {
+      throw new Error("The SPMB dashboard query returned an invalid count.");
+    }
+    metrics.push({
+      label: "Pendaftar SPMB",
+      value: applicants.total,
+      description:
+        applicants.total === 0
+          ? "Belum ada pendaftaran SPMB sekolah."
+          : `${Number(applicants.diproses ?? 0)} masih diproses; ${Number(applicants.diterima ?? 0)} diterima/registrasi ulang.`,
+    });
+  }
+
   return { metrics, gender };
 }

@@ -3,7 +3,7 @@
 **Produk:** Sistem Informasi Administrasi Sekolah (SIAS)  
 **Versi roadmap:** 1.0  
 **Acuan utama:** `PRD.md`  
-**Status:** Tahap 3 sebagian; laporan SPMB menunggu Tahap 4
+**Status:** Tahap 1–4 selesai; Tahap 5 belum dimulai
 
 ---
 
@@ -208,7 +208,7 @@ Menyediakan ringkasan administrasi dan laporan yang mengambil data langsung dari
 - [x] Tampilkan total kelas.
 - [x] Tampilkan komposisi siswa laki-laki dan perempuan.
 - [x] Tampilkan informasi ketersediaan agenda; modul agenda belum tersedia.
-- [ ] Tampilkan ringkasan SPMB setelah data pendaftar tersedia pada Tahap 4.
+- [x] Tampilkan ringkasan SPMB setelah data pendaftar tersedia pada Tahap 4.
 - [x] Tampilkan informasi bahwa data SPP belum tersedia jika modul pembayaran belum ada.
 - [x] Tampilkan statistik sesuai hak akses pengguna.
 - [x] Tambahkan keadaan kosong ketika belum ada data sekolah non-demo.
@@ -217,7 +217,7 @@ Menyediakan ringkasan administrasi dan laporan yang mengambil data langsung dari
 - [x] Laporan data siswa.
 - [x] Laporan data guru/pegawai.
 - [x] Laporan data kelas.
-- [ ] Laporan pendaftar SPMB setelah modul dan skema pendaftar tersedia pada Tahap 4.
+- [x] Laporan pendaftar SPMB setelah modul dan skema pendaftar tersedia pada Tahap 4.
 - [x] Filter laporan.
 - [x] Ekspor ke Excel menggunakan ExcelJS.
 - [x] Pastikan data hasil ekspor sesuai filter yang dipilih.
@@ -228,11 +228,12 @@ Menyediakan ringkasan administrasi dan laporan yang mengambil data langsung dari
 - [x] Dashboard menampilkan keadaan kosong dengan benar.
 - [x] Laporan data master yang tersedia dapat difilter.
 - [x] File Excel dapat dibuka dan isinya sesuai untuk laporan data master.
+- [x] Laporan pendaftar SPMB dapat difilter dan diekspor ke Excel.
 - [x] Hak akses laporan diterapkan.
 
-**Catatan status:** Laporan dan ringkasan SPMB belum dibuat karena tabel dan modul
-pendaftarnya baru dijadwalkan pada Tahap 4. Dashboard menyatakan modul yang belum
-tersedia dan tidak menampilkan angka contoh sebagai statistik sekolah.
+**Catatan status:** Ringkasan dashboard dan laporan SPMB kini membaca data
+pendaftaran aktual, mengecualikan data demo dari statistik dashboard, dan
+menandai data demo pada laporan.
 
 ---
 
@@ -245,44 +246,51 @@ Membuat proses penerimaan murid baru dari pendaftaran sampai calon murid diterim
 ### Pekerjaan
 
 **Informasi dan pendaftaran**
-- [ ] Buat halaman informasi SPMB.
-- [ ] Buat formulir pendaftaran.
-- [ ] Buat nomor pendaftaran unik.
-- [ ] Simpan identitas calon murid.
-- [ ] Simpan informasi orang tua/wali.
-- [ ] Buat validasi formulir.
-- [ ] Buat unggah dokumen persyaratan.
+- [x] Buat halaman informasi SPMB.
+- [x] Buat formulir pendaftaran.
+- [x] Buat nomor pendaftaran unik.
+- [x] Simpan identitas calon murid.
+- [x] Simpan informasi orang tua/wali.
+- [x] Buat validasi formulir.
+- [x] Buat unggah dokumen persyaratan.
 
 **Pengelolaan pendaftar**
-- [ ] Buat daftar pendaftar.
-- [ ] Buat detail pendaftar.
-- [ ] Buat pencarian dan filter.
-- [ ] Buat pemeriksaan dokumen.
-- [ ] Buat status perlu perbaikan.
-- [ ] Buat proses verifikasi.
+- [x] Buat daftar pendaftar.
+- [x] Buat detail pendaftar.
+- [x] Buat pencarian dan filter.
+- [x] Buat pemeriksaan dokumen.
+- [x] Buat status perlu perbaikan.
+- [x] Buat proses verifikasi.
 
 **Seleksi dan hasil**
-- [ ] Buat tahapan seleksi.
-- [ ] Simpan hasil seleksi.
-- [ ] Buat status diterima dan tidak diterima.
-- [ ] Buat halaman atau mekanisme pengumuman hasil.
-- [ ] Catat pengguna dan waktu perubahan status.
+- [x] Buat tahapan seleksi.
+- [x] Simpan hasil seleksi.
+- [x] Buat status diterima dan tidak diterima.
+- [x] Buat halaman atau mekanisme pengumuman hasil.
+- [x] Catat pengguna dan waktu perubahan status.
 
 **Registrasi ulang**
-- [ ] Buat proses registrasi ulang.
-- [ ] Konversi pendaftar yang diterima menjadi data siswa.
-- [ ] Cegah pembuatan siswa ganda.
-- [ ] Hubungkan data orang tua/wali.
-- [ ] Tempatkan siswa pada tahun ajaran/kelas sesuai proses sekolah.
+- [x] Buat proses registrasi ulang.
+- [x] Konversi pendaftar yang diterima menjadi data siswa.
+- [x] Cegah pembuatan siswa ganda.
+- [x] Hubungkan data orang tua/wali.
+- [x] Tempatkan siswa pada tahun ajaran/kelas sesuai proses sekolah.
 
 ### Kriteria selesai
 
-- [ ] Pendaftar dapat mengirim formulir.
-- [ ] Dokumen tersimpan dan dapat diakses petugas berwenang.
-- [ ] Petugas dapat memverifikasi dan memperbarui status.
-- [ ] Hasil seleksi tersimpan.
-- [ ] Calon murid yang diterima dapat dikonversi menjadi siswa.
-- [ ] Proses konversi tidak menggandakan data.
+- [x] Pendaftar dapat mengirim formulir.
+- [x] Dokumen tersimpan dan dapat diakses petugas berwenang.
+- [x] Petugas dapat memverifikasi dan memperbarui status.
+- [x] Hasil seleksi tersimpan.
+- [x] Calon murid yang diterima dapat dikonversi menjadi siswa.
+- [x] Proses konversi tidak menggandakan data.
+
+**Catatan implementasi:** Periode publik harus berstatus buka, masih berada
+dalam rentang tanggal, dan belum melampaui kuota. Kode hasil hanya ditampilkan
+satu kali dan disimpan sebagai hash. Unggahan dibatasi ke PDF/JPEG/PNG dengan
+validasi tanda tangan file, maksimal 2 MB per file dan 8 MB keseluruhan; berkas
+disimpan di `data/private/spmb` dan diunduh melalui API yang memeriksa izin.
+Gelombang dan pendaftar demo tidak ditampilkan pada halaman publik.
 
 ---
 

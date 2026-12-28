@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {
   BookOpen,
+  ClipboardList,
   FileSpreadsheet,
   Building2,
   CalendarDays,
@@ -28,6 +29,7 @@ type NavigationItem = {
     | "UserRound"
     | "CalendarDays"
     | "BookOpen"
+    | "ClipboardList"
     | "FileSpreadsheet";
   permission?: string;
   permissions?: string[];
@@ -97,10 +99,16 @@ const navigasi: NavigationItem[] = [
     permission: "mata_pelajaran.baca",
   },
   {
+    href: "/spmb/admin",
+    label: "SPMB",
+    icon: "ClipboardList",
+    permission: "spmb.baca",
+  },
+  {
     href: "/laporan",
     label: "Laporan",
     icon: "FileSpreadsheet",
-    permissions: ["siswa.baca", "guru.baca", "kelas.baca"],
+    permissions: ["siswa.baca", "guru.baca", "kelas.baca", "spmb.baca"],
   },
 ];
 
@@ -113,6 +121,7 @@ const ikonNavigasi = {
   UserRound,
   CalendarDays,
   BookOpen,
+  ClipboardList,
   FileSpreadsheet,
 };
 

@@ -215,9 +215,11 @@ Seluruh tabel berada di satu database SQLite `data/sias.db`.
 | `kalender_akademik` | Agenda dan kalender akademik |
 | `ekstrakurikuler` | Data kegiatan ekstrakurikuler |
 | `anggota_ekskul` | Relasi siswa dan ekstrakurikuler |
+| `spmb_gelombang` | Periode pendaftaran dan kuota SPMB |
 | `pendaftar` | Data calon murid SPMB |
 | `dokumen_spmb` | Dokumen persyaratan pendaftaran |
 | `seleksi_spmb` | Tahapan dan hasil seleksi |
+| `spmb_riwayat_status` | Riwayat perubahan status pendaftar |
 | `tagihan_spp` | Tagihan pembayaran SPP |
 | `pembayaran_spp` | Catatan pembayaran SPP |
 | `surat_arsip` | Surat dan arsip administrasi |
@@ -238,6 +240,8 @@ Seluruh tabel berada di satu database SQLite `data/sias.db`.
 10. Password disimpan dalam bentuk hash.
 11. Dokumen unggahan disimpan sebagai file di penyimpanan aplikasi, sedangkan database menyimpan metadata dan lokasi file.
 12. Validasi tipe, ukuran, dan akses file diterapkan pada unggahan dokumen.
+13. Kode rahasia untuk pemeriksaan hasil pendaftaran tidak disimpan sebagai
+    teks biasa.
 
 ### Data contoh
 

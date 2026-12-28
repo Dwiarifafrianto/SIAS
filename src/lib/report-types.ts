@@ -1,4 +1,4 @@
-export type ReportModule = "siswa" | "guru" | "kelas";
+export type ReportModule = "siswa" | "guru" | "kelas" | "spmb";
 
 export type ReportFilters = {
   cari?: string;
@@ -22,6 +22,7 @@ export const reportPermissions: Record<ReportModule, string> = {
   siswa: "siswa.baca",
   guru: "guru.baca",
   kelas: "kelas.baca",
+  spmb: "spmb.baca",
 };
 
 export const reportDefinitions: Record<ReportModule, ReportDefinition> = {
@@ -66,6 +67,20 @@ export const reportDefinitions: Record<ReportModule, ReportDefinition> = {
       { key: "kapasitas", label: "Kapasitas" },
       { key: "ruangan", label: "Ruangan" },
       { key: "diarsipkan_pada", label: "Diarsipkan pada" },
+      { key: "jenis_data", label: "Jenis data" },
+    ],
+  },
+  spmb: {
+    module: "spmb",
+    title: "Laporan pendaftar SPMB",
+    columns: [
+      { key: "nomor_pendaftaran", label: "Nomor pendaftaran" },
+      { key: "nama", label: "Nama calon murid" },
+      { key: "nisn", label: "NISN" },
+      { key: "jenis_kelamin", label: "Jenis kelamin" },
+      { key: "status", label: "Status pendaftaran" },
+      { key: "gelombang", label: "Gelombang" },
+      { key: "diajukan_pada", label: "Tanggal pendaftaran" },
       { key: "jenis_data", label: "Jenis data" },
     ],
   },

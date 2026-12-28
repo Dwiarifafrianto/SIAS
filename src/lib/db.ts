@@ -11,7 +11,7 @@ type GlobalWithSiasDatabase = typeof globalThis & {
 };
 
 const globalForSias = globalThis as GlobalWithSiasDatabase;
-const currentSchemaVersion = 2;
+const currentSchemaVersion = 3;
 
 const hakAkses = [
   ["sekolah.baca", "Melihat profil sekolah"],
@@ -522,6 +522,226 @@ async function migrateToVersionTwo(database: DatabaseSync) {
   }
 }
 
+function migrateToVersionThree(database: DatabaseSync) {
+  database.exec("BEGIN IMMEDIATE");
+  try {
+    database.exec(`
+      CREATE TABLE spmb_gelombang (
+        id INTEGER PRIMARY KEY,
+        nama TEXT NOT NULL,
+        tahun_ajaran_id INTEGER NOT NULL
+          REFERENCES tahun_ajaran(id) ON DELETE RESTRICT,
+        mulai_pendaftaran TEXT NOT NULL,
+        akhir_pendaftaran TEXT NOT NULL,
+        kuota INTEGER NOT NULL CHECK (kuota > 0),
+        informasi TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'konsep'
+          CHECK (status IN ('konsep', 'buka', 'tutup')),
+        is_demo INTEGER NOT NULL DEFAULT 0 CHECK (is_demo IN (0, 1)),
+        dibuat_pada TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        diperbarui_pada TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        CHECK (mulai_pendaftaran <= akhir_pendaftaran)
+      );
+
+      CREATE UNIQUE INDEX spmb_satu_gelombang_dibuka_idx
+        ON spmb_gelombang(status) WHERE status = 'buka';
+
+      CREATE TABLE pendaftar (
+        id INTEGER PRIMARY KEY,
+        nomor_pendaftaran TEXT UNIQUE,
+        gelombang_id INTEGER NOT NULL
+          REFERENCES spmb_gelombang(id) ON DELETE RESTRICT,
+        nisn TEXT,
+        nama TEXT NOT NULL,
+        jenis_kelamin TEXT NOT NULL CHECK (jenis_kelamin IN ('L', 'P')),
+        tempat_lahir TEXT NOT NULL,
+        tanggal_lahir TEXT NOT NULL,
+        alamat TEXT NOT NULL,
+        wali_nama TEXT NOT NULL,
+        wali_nik TEXT,
+        wali_hubungan TEXT NOT NULL
+          CHECK (wali_hubungan IN ('Ayah', 'Ibu', 'Wali')),
+        wali_telepon TEXT NOT NULL,
+        wali_email TEXT,
+        wali_alamat TEXT,
+        status TEXT NOT NULL DEFAULT 'diajukan'
+          CHECK (status IN (
+            'diajukan', 'perlu_perbaikan', 'terverifikasi',
+            'dalam_seleksi', 'diterima', 'tidak_diterima',
+            'registrasi_ulang'
+          )),
+        catatan TEXT,
+        token_hasil_hash TEXT NOT NULL UNIQUE,
+        siswa_id INTEGER UNIQUE REFERENCES siswa(id) ON DELETE RESTRICT,
+        is_demo INTEGER NOT NULL DEFAULT 0 CHECK (is_demo IN (0, 1)),
+        diajukan_pada TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        dibuat_pada TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        diperbarui_pada TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+      );
+
+      CREATE UNIQUE INDEX pendaftar_nisn_unik_idx
+        ON pendaftar(nisn) WHERE nisn IS NOT NULL AND nisn <> '';
+      CREATE INDEX pendaftar_status_idx ON pendaftar(status, diajukan_pada);
+
+      CREATE TABLE dokumen_spmb (
+        id INTEGER PRIMARY KEY,
+        pendaftar_id INTEGER NOT NULL
+          REFERENCES pendaftar(id) ON DELETE CASCADE,
+        nama_asli TEXT NOT NULL,
+        nama_file TEXT NOT NULL UNIQUE,
+        mime_type TEXT NOT NULL
+          CHECK (mime_type IN ('application/pdf', 'image/jpeg', 'image/png')),
+        ukuran INTEGER NOT NULL CHECK (ukuran > 0),
+        status TEXT NOT NULL DEFAULT 'menunggu'
+          CHECK (status IN ('menunggu', 'diterima', 'perlu_perbaikan')),
+        catatan TEXT,
+        ditinjau_oleh INTEGER REFERENCES pengguna(id) ON DELETE SET NULL,
+        ditinjau_pada TEXT,
+        dibuat_pada TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+      );
+
+      CREATE TABLE seleksi_spmb (
+        id INTEGER PRIMARY KEY,
+        pendaftar_id INTEGER NOT NULL
+          REFERENCES pendaftar(id) ON DELETE CASCADE,
+        tahap TEXT NOT NULL,
+        hasil TEXT NOT NULL
+          CHECK (hasil IN ('menunggu', 'lulus', 'tidak_lulus')),
+        catatan TEXT,
+        dibuat_oleh INTEGER REFERENCES pengguna(id) ON DELETE SET NULL,
+        dibuat_pada TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+      );
+
+      CREATE TABLE spmb_riwayat_status (
+        id INTEGER PRIMARY KEY,
+        pendaftar_id INTEGER NOT NULL
+          REFERENCES pendaftar(id) ON DELETE CASCADE,
+        status_sebelumnya TEXT,
+        status_baru TEXT NOT NULL,
+        catatan TEXT,
+        pengguna_id INTEGER REFERENCES pengguna(id) ON DELETE SET NULL,
+        dibuat_pada TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+      );
+
+      CREATE INDEX spmb_status_riwayat_idx
+        ON spmb_riwayat_status(pendaftar_id, dibuat_pada);
+    `);
+
+    const izin = [
+      ["spmb.baca", "Melihat informasi dan pendaftar SPMB"],
+      ["spmb.ubah", "Mengelola gelombang dan pendaftar SPMB"],
+      ["spmb.verifikasi", "Memeriksa dokumen dan verifikasi SPMB"],
+      ["spmb.seleksi", "Mencatat hasil seleksi SPMB"],
+    ] as const;
+    const insertPermission = database.prepare(
+      "INSERT INTO izin (kode, nama) VALUES (?, ?)",
+    );
+    for (const permission of izin) {
+      insertPermission.run(...permission);
+    }
+
+    const roleId = (code: string) => {
+      const row = database
+        .prepare("SELECT id FROM peran WHERE kode = ?")
+        .get(code);
+      if (typeof row?.id !== "number") {
+        throw new Error(`Peran ${code} tidak ditemukan saat migrasi SPMB.`);
+      }
+      return row.id;
+    };
+    const permissionId = (code: string) => {
+      const row = database
+        .prepare("SELECT id FROM izin WHERE kode = ?")
+        .get(code);
+      if (typeof row?.id !== "number") {
+        throw new Error(`Izin ${code} tidak ditemukan saat migrasi SPMB.`);
+      }
+      return row.id;
+    };
+    const grant = database.prepare(
+      "INSERT INTO peran_izin (peran_id, izin_id) VALUES (?, ?)",
+    );
+    const adminId = roleId("administrator");
+    const operatorId = roleId("operator");
+    const principalId = roleId("kepala_sekolah");
+    for (const [code] of izin) {
+      grant.run(adminId, permissionId(code));
+      if (code !== "spmb.baca") {
+        grant.run(operatorId, permissionId(code));
+      } else {
+        grant.run(operatorId, permissionId(code));
+        grant.run(principalId, permissionId(code));
+      }
+    }
+
+    const tahunAjaran = database
+      .prepare(
+        `SELECT id, substr(nama, 1, 4) AS tahun
+         FROM tahun_ajaran WHERE is_demo = 1 ORDER BY id LIMIT 1`,
+      )
+      .get();
+    if (
+      typeof tahunAjaran?.id !== "number" ||
+      typeof tahunAjaran.tahun !== "string"
+    ) {
+      throw new Error("Tahun ajaran demo tidak ditemukan untuk contoh SPMB.");
+    }
+
+    const gelombang = database
+      .prepare(
+        `INSERT INTO spmb_gelombang
+           (nama, tahun_ajaran_id, mulai_pendaftaran, akhir_pendaftaran,
+            kuota, informasi, status, is_demo)
+         VALUES (?, ?, ?, ?, ?, ?, 'tutup', 1)`,
+      )
+      .run(
+        `SPMB Demo ${tahunAjaran.tahun}`,
+        tahunAjaran.id,
+        `${tahunAjaran.tahun}-01-01`,
+        `${tahunAjaran.tahun}-02-28`,
+        30,
+        "Gelombang contoh untuk pengujian; bukan periode pendaftaran aktif.",
+      );
+    const applicant = database
+      .prepare(
+        `INSERT INTO pendaftar
+           (gelombang_id, nama, jenis_kelamin, tempat_lahir, tanggal_lahir,
+            alamat, wali_nama, wali_hubungan, wali_telepon, status,
+            token_hasil_hash, is_demo)
+         VALUES (?, ?, 'P', ?, ?, ?, ?, 'Wali', ?, 'diajukan', ?, 1)`,
+      )
+      .run(
+        Number(gelombang.lastInsertRowid),
+        "Calon Murid Demo",
+        "Kota Contoh",
+        `${Number(tahunAjaran.tahun) - 12}-01-01`,
+        "Alamat contoh",
+        "Wali Demo",
+        "080000000000",
+        randomBytes(32).toString("hex"),
+      );
+    const applicantId = Number(applicant.lastInsertRowid);
+    database
+      .prepare(
+        `UPDATE pendaftar SET nomor_pendaftaran = ? WHERE id = ?`,
+      )
+      .run(`SPMB-${tahunAjaran.tahun}-${String(applicantId).padStart(6, "0")}`, applicantId);
+    database
+      .prepare(
+        `INSERT INTO spmb_riwayat_status
+           (pendaftar_id, status_baru, catatan)
+         VALUES (?, 'diajukan', 'Pendaftar demo pada migrasi awal.')`,
+      )
+      .run(applicantId);
+
+    database.exec("PRAGMA user_version = 3");
+    database.exec("COMMIT");
+  } catch (error) {
+    database.exec("ROLLBACK");
+    throw error;
+  }
+}
+
 async function initializeDatabase() {
   const dataDirectory = path.join(process.cwd(), "data");
   await mkdir(dataDirectory, { recursive: true });
@@ -546,6 +766,11 @@ async function initializeDatabase() {
 
   if (schemaVersion === 1) {
     await migrateToVersionTwo(database);
+    schemaVersion = 2;
+  }
+
+  if (schemaVersion === 2) {
+    migrateToVersionThree(database);
   }
 
   return database;

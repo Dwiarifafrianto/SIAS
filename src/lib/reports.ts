@@ -7,6 +7,7 @@ import {
   type ReportFilters,
   type ReportModule,
 } from "@/lib/report-types";
+import { getSpmbReportRows } from "@/lib/spmb";
 
 export function isReportModule(value: string): value is ReportModule {
   return Object.hasOwn(reportDefinitions, value);
@@ -35,7 +36,17 @@ function validateFilters(module: ReportModule, filters: ReportFilters) {
         ? ["aktif", "lulus", "pindah", "keluar"]
         : module === "guru"
           ? ["aktif", "nonaktif"]
-          : [];
+          : module === "spmb"
+            ? [
+                "diajukan",
+                "perlu_perbaikan",
+                "terverifikasi",
+                "dalam_seleksi",
+                "diterima",
+                "tidak_diterima",
+                "registrasi_ulang",
+              ]
+            : [];
     if (!allowed.includes(filters.status)) {
       throw new RangeError("Filter status tidak valid.");
     }
@@ -73,6 +84,34 @@ export function getReportRows(
   filters: ReportFilters = {},
 ): MasterRow[] {
   const search = validateFilters(module, filters);
+
+  if (module === "spmb") {
+    return getSpmbReportRows(database, filters).map((row) => {
+      if (
+        typeof row.id !== "number" ||
+        typeof row.nomor_pendaftaran !== "string" ||
+        typeof row.nama !== "string" ||
+        typeof row.status !== "string" ||
+        typeof row.gelombang !== "string" ||
+        typeof row.diajukan_pada !== "string" ||
+        typeof row.jenis_data !== "string"
+      ) {
+        throw new Error("The SPMB report row has an invalid shape.");
+      }
+      return {
+        id: row.id,
+        nomor_pendaftaran: row.nomor_pendaftaran,
+        nama: row.nama,
+        nisn: typeof row.nisn === "string" ? row.nisn : null,
+        jenis_kelamin:
+          typeof row.jenis_kelamin === "string" ? row.jenis_kelamin : null,
+        status: row.status,
+        gelombang: row.gelombang,
+        diajukan_pada: row.diajukan_pada,
+        jenis_data: row.jenis_data,
+      };
+    });
+  }
 
   if (module === "siswa") {
     const conditions: string[] = [];

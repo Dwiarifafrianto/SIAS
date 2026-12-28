@@ -163,9 +163,9 @@ export default async function HomePage() {
             <CardHeader className="flex-row items-center gap-3 space-y-0">
               <BookOpenCheck aria-hidden="true" className="size-5 text-muted-foreground" />
               <div>
-                <CardTitle>SPMB dan pembayaran SPP</CardTitle>
+                <CardTitle>Pembayaran SPP</CardTitle>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Ringkasan akan muncul setelah modul terkait beserta datanya tersedia.
+                  Modul pembayaran SPP belum tersedia pada tahap ini.
                 </p>
               </div>
             </CardHeader>

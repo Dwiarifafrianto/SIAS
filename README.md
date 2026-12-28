@@ -37,6 +37,12 @@ npm run typecheck
 npm run build
 ```
 
-Database tahap fondasi hanya memuat tabel yang diperlukan untuk profil demo,
-akun awal, peran administrator, dan sesi login. Modul administrasi lain akan
-ditambahkan mengikuti [TAHAP.md](./TAHAP.md).
+Halaman pendaftaran publik tersedia di `/spmb`; calon murid dapat memeriksa
+status melalui `/spmb/hasil`. Petugas mengelola gelombang dan pendaftar di
+`/spmb/admin` sesuai izin akun. Dokumen pendaftaran disimpan privat di
+`data/private/spmb` dan hanya dapat diunduh melalui endpoint yang memeriksa
+izin. Pastikan direktori `data` berada pada penyimpanan persisten dan termasuk
+dalam prosedur backup sekolah.
+
+Tahap yang sudah selesai dan urutan pengembangan selanjutnya dicatat di
+[TAHAP.md](./TAHAP.md).

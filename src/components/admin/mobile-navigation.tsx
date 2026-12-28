@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import {
   BookOpen,
+  ClipboardList,
   Building2,
   CalendarDays,
   FileSpreadsheet,
@@ -36,6 +37,7 @@ type NavigationItem = {
     | "UserRound"
     | "CalendarDays"
     | "BookOpen"
+    | "ClipboardList"
     | "FileSpreadsheet";
 };
 
@@ -48,6 +50,7 @@ const ikonNavigasi = {
   UserRound,
   CalendarDays,
   BookOpen,
+  ClipboardList,
   FileSpreadsheet,
 };
 
