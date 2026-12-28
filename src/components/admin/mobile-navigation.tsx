@@ -4,9 +4,11 @@ import { useState } from "react";
 import Link from "next/link";
 import {
   BookOpen,
+  Archive,
   ClipboardList,
   Building2,
   CalendarDays,
+  Dumbbell,
   FileSpreadsheet,
   House,
   Menu,
@@ -15,6 +17,7 @@ import {
   UserRoundCog,
   Users,
   UsersRound,
+  WalletCards,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -38,7 +41,10 @@ type NavigationItem = {
     | "CalendarDays"
     | "BookOpen"
     | "ClipboardList"
-    | "FileSpreadsheet";
+    | "FileSpreadsheet"
+    | "Dumbbell"
+    | "WalletCards"
+    | "Archive";
 };
 
 const ikonNavigasi = {
@@ -52,6 +58,9 @@ const ikonNavigasi = {
   BookOpen,
   ClipboardList,
   FileSpreadsheet,
+  Dumbbell,
+  WalletCards,
+  Archive,
 };
 
 export function MobileNavigation({

@@ -49,5 +49,13 @@ nilai, dan prestasi. Akun berperan Guru harus ditautkan ke profil guru aktif
 pada menu Pengguna agar hanya dapat mengakses jadwal yang ditugaskan kepadanya.
 Data contoh ditandai dan tidak dapat diubah.
 
+Modul administrasi tersedia melalui menu **Ekstrakurikuler**, **SPP**, dan
+**Surat & arsip**. Operator mengelola kegiatan dan arsip, sedangkan Bendahara
+mengelola tagihan serta pembayaran SPP. Pembayaran SPP dapat dicicil, tetapi
+tidak dapat melebihi sisa tagihan. Rekap pembayaran bulanan dan tahunan tersedia
+di menu **Laporan** sesuai hak akses. File surat dan arsip disimpan privat di
+`data/private/arsip` dan hanya dapat diunduh melalui API berizin; sertakan
+direktori `data/private` dalam penyimpanan persisten dan prosedur backup.
+
 Tahap yang sudah selesai dan urutan pengembangan selanjutnya dicatat di
 [TAHAP.md](./TAHAP.md).

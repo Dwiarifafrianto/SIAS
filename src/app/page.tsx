@@ -1,6 +1,13 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { BookOpenCheck, CalendarDays, GraduationCap, Users } from "lucide-react";
+import {
+  BookOpenCheck,
+  CalendarDays,
+  Dumbbell,
+  GraduationCap,
+  Users,
+  WalletCards,
+} from "lucide-react";
 import {
   Card,
   CardContent,
@@ -15,6 +22,11 @@ import { getDashboardSummary } from "@/lib/dashboard-data";
 export const instant = false;
 
 const angka = new Intl.NumberFormat("id-ID");
+const rupiah = new Intl.NumberFormat("id-ID", {
+  style: "currency",
+  currency: "IDR",
+  maximumFractionDigits: 0,
+});
 
 export default async function HomePage() {
   const pengguna = await getCurrentUser();
@@ -63,6 +75,8 @@ export default async function HomePage() {
                     <GraduationCap aria-hidden="true" className="size-5 text-primary" />
                   ) : metric.label === "Total guru/pegawai" ? (
                     <Users aria-hidden="true" className="size-5 text-primary" />
+                  ) : metric.label === "Ekstrakurikuler" ? (
+                    <Dumbbell aria-hidden="true" className="size-5 text-primary" />
                   ) : (
                     <BookOpenCheck aria-hidden="true" className="size-5 text-primary" />
                   )}
@@ -182,17 +196,36 @@ export default async function HomePage() {
               </CardContent>
             </Card>
           )}
-          <Card>
-            <CardHeader className="flex-row items-center gap-3 space-y-0">
-              <BookOpenCheck aria-hidden="true" className="size-5 text-muted-foreground" />
-              <div>
-                <CardTitle>Pembayaran SPP</CardTitle>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Modul pembayaran SPP belum tersedia pada tahap ini.
-                </p>
-              </div>
-            </CardHeader>
-          </Card>
+          {ringkasan.spp ? (
+            <Card>
+              <CardHeader className="flex-row items-center justify-between gap-3 space-y-0">
+                <div className="flex items-center gap-3">
+                  <WalletCards aria-hidden="true" className="size-5 text-muted-foreground" />
+                  <CardTitle>Pembayaran SPP</CardTitle>
+                </div>
+                <Link href="/spp" className="text-sm text-primary hover:underline">
+                  Lihat SPP
+                </Link>
+              </CardHeader>
+              <CardContent className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <p className="text-sm text-muted-foreground">Diterima bulan ini</p>
+                  <p className="mt-1 text-xl font-semibold">
+                    {rupiah.format(ringkasan.spp.pembayaranBulanIni)}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Tunggakan jatuh tempo</p>
+                  <p className="mt-1 text-xl font-semibold">
+                    {rupiah.format(ringkasan.spp.tunggakan)}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {angka.format(ringkasan.spp.tagihanBelumLunas)} tagihan belum lunas.
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          ) : null}
         </section>
       </div>
     </AdminShell>

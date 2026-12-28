@@ -1,7 +1,9 @@
 import Link from "next/link";
 import {
   BookOpen,
+  Archive,
   ClipboardList,
+  Dumbbell,
   FileSpreadsheet,
   Building2,
   CalendarDays,
@@ -11,6 +13,7 @@ import {
   UserRound,
   UserRoundCog,
   UsersRound,
+  WalletCards,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import type { AuthenticatedUser } from "@/lib/auth";
@@ -30,7 +33,10 @@ type NavigationItem = {
     | "CalendarDays"
     | "BookOpen"
     | "ClipboardList"
-    | "FileSpreadsheet";
+    | "FileSpreadsheet"
+    | "Dumbbell"
+    | "WalletCards"
+    | "Archive";
   permission?: string;
   permissions?: string[];
 };
@@ -105,6 +111,24 @@ const navigasi: NavigationItem[] = [
     permission: "akademik.baca",
   },
   {
+    href: "/ekstrakurikuler",
+    label: "Ekstrakurikuler",
+    icon: "Dumbbell",
+    permission: "ekstrakurikuler.baca",
+  },
+  {
+    href: "/spp",
+    label: "SPP",
+    icon: "WalletCards",
+    permission: "spp.baca",
+  },
+  {
+    href: "/surat-arsip",
+    label: "Surat & arsip",
+    icon: "Archive",
+    permission: "surat_arsip.baca",
+  },
+  {
     href: "/spmb/admin",
     label: "SPMB",
     icon: "ClipboardList",
@@ -114,7 +138,14 @@ const navigasi: NavigationItem[] = [
     href: "/laporan",
     label: "Laporan",
     icon: "FileSpreadsheet",
-    permissions: ["siswa.baca", "guru.baca", "kelas.baca", "spmb.baca"],
+    permissions: [
+      "siswa.baca",
+      "guru.baca",
+      "kelas.baca",
+      "spmb.baca",
+      "ekstrakurikuler.baca",
+      "spp.baca",
+    ],
   },
 ];
 
@@ -129,6 +160,9 @@ const ikonNavigasi = {
   BookOpen,
   ClipboardList,
   FileSpreadsheet,
+  Dumbbell,
+  WalletCards,
+  Archive,
 };
 
 export function AdminShell({

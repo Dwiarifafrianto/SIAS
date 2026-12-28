@@ -37,6 +37,8 @@ type Filters = {
   status: string;
   jenisKelamin: string;
   tingkat: string;
+  tahun: string;
+  bulan: string;
 };
 
 function createQuery(filters: Filters) {
@@ -47,6 +49,8 @@ function createQuery(filters: Filters) {
     params.set("jenis_kelamin", filters.jenisKelamin);
   }
   if (filters.tingkat) params.set("tingkat", filters.tingkat);
+  if (filters.tahun) params.set("tahun", filters.tahun);
+  if (filters.bulan) params.set("bulan", filters.bulan);
   return params;
 }
 
@@ -102,6 +106,8 @@ export function ReportPanel({
     status: "",
     jenisKelamin: "",
     tingkat: "",
+    tahun: "",
+    bulan: "",
   });
   const [sedangMemuat, setSedangMemuat] = useState(false);
   const report = reports.find((item) => item.module === module);
@@ -139,7 +145,14 @@ export function ReportPanel({
 
   function ubahModul(value: ReportModule) {
     setModule(value);
-    const bersih = { cari: "", status: "", jenisKelamin: "", tingkat: "" };
+    const bersih = {
+      cari: "",
+      status: "",
+      jenisKelamin: "",
+      tingkat: "",
+      tahun: "",
+      bulan: "",
+    };
     setFilters(bersih);
     void muatLaporan(value, bersih);
   }
@@ -213,7 +226,7 @@ export function ReportPanel({
                 placeholder="Nama, nomor, atau kontak"
               />
             </div>
-            {module === "siswa" || module === "guru" ? (
+            {["siswa", "guru", "ekstrakurikuler"].includes(module) ? (
               <div className="space-y-2">
                 <Label htmlFor="status-laporan">Status</Label>
                 <select
@@ -308,6 +321,51 @@ export function ReportPanel({
                     (grade) => (
                       <option key={grade} value={grade}>
                         Tingkat {grade}
+                      </option>
+                    ),
+                  )}
+                </select>
+              </div>
+            ) : null}
+            {module === "spp" || module === "spp_tahunan" ? (
+              <div className="space-y-2">
+                <Label htmlFor="tahun-laporan-spp">Tahun</Label>
+                <Input
+                  id="tahun-laporan-spp"
+                  type="number"
+                  min={1900}
+                  max={2200}
+                  value={filters.tahun}
+                  onChange={(event) =>
+                    setFilters((current) => ({
+                      ...current,
+                      tahun: event.target.value,
+                    }))
+                  }
+                />
+              </div>
+            ) : null}
+            {module === "spp" ? (
+              <div className="space-y-2">
+                <Label htmlFor="bulan-laporan-spp">Bulan transaksi</Label>
+                <select
+                  id="bulan-laporan-spp"
+                  value={filters.bulan}
+                  onChange={(event) =>
+                    setFilters((current) => ({
+                      ...current,
+                      bulan: event.target.value,
+                    }))
+                  }
+                  className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm"
+                >
+                  <option value="">Semua bulan</option>
+                  {Array.from({ length: 12 }, (_, index) => index + 1).map(
+                    (month) => (
+                      <option key={month} value={String(month).padStart(2, "0")}>
+                        {new Intl.DateTimeFormat("id-ID", {
+                          month: "long",
+                        }).format(new Date(2024, month - 1, 1))}
                       </option>
                     ),
                   )}

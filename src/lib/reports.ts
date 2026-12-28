@@ -36,17 +36,19 @@ function validateFilters(module: ReportModule, filters: ReportFilters) {
         ? ["aktif", "lulus", "pindah", "keluar"]
         : module === "guru"
           ? ["aktif", "nonaktif"]
-          : module === "spmb"
-            ? [
-                "diajukan",
-                "perlu_perbaikan",
-                "terverifikasi",
-                "dalam_seleksi",
-                "diterima",
-                "tidak_diterima",
-                "registrasi_ulang",
-              ]
-            : [];
+          : module === "ekstrakurikuler"
+            ? ["aktif", "nonaktif"]
+            : module === "spmb"
+              ? [
+                  "diajukan",
+                  "perlu_perbaikan",
+                  "terverifikasi",
+                  "dalam_seleksi",
+                  "diterima",
+                  "tidak_diterima",
+                  "registrasi_ulang",
+                ]
+              : [];
     if (!allowed.includes(filters.status)) {
       throw new RangeError("Filter status tidak valid.");
     }
@@ -66,6 +68,24 @@ function validateFilters(module: ReportModule, filters: ReportFilters) {
       filters.tingkat > 12
     ) {
       throw new RangeError("Filter tingkat kelas tidak valid.");
+    }
+  }
+  if (filters.tahun !== undefined) {
+    if (
+      !["spp", "spp_tahunan"].includes(module) ||
+      !Number.isInteger(filters.tahun) ||
+      filters.tahun < 1900 ||
+      filters.tahun > 2200
+    ) {
+      throw new RangeError("Filter tahun tidak valid.");
+    }
+  }
+  if (filters.bulan !== undefined) {
+    if (
+      module !== "spp" ||
+      !/^(0[1-9]|1[0-2])$/.test(filters.bulan)
+    ) {
+      throw new RangeError("Filter bulan tidak valid.");
     }
   }
   return search;
@@ -111,6 +131,85 @@ export function getReportRows(
         jenis_data: row.jenis_data,
       };
     });
+  }
+
+  if (module === "ekstrakurikuler") {
+    const conditions: string[] = ["ekstrakurikuler.is_demo = 0"];
+    const parameters: (string | number)[] = [];
+    if (filters.status) {
+      conditions.push("ekstrakurikuler.status = ?");
+      parameters.push(filters.status);
+    }
+    if (search) {
+      conditions.push(
+        "(ekstrakurikuler.nama LIKE ? ESCAPE '\\' OR guru.nama LIKE ? ESCAPE '\\' OR ekstrakurikuler.ruangan LIKE ? ESCAPE '\\')",
+      );
+      parameters.push(search, search, search);
+    }
+    return plainRows(
+      database,
+      `SELECT ekstrakurikuler.id, ekstrakurikuler.nama, guru.nama AS pembina,
+              CASE ekstrakurikuler.hari
+                WHEN 0 THEN 'Minggu' WHEN 1 THEN 'Senin' WHEN 2 THEN 'Selasa'
+                WHEN 3 THEN 'Rabu' WHEN 4 THEN 'Kamis' WHEN 5 THEN 'Jumat'
+                ELSE 'Sabtu'
+              END || ', ' || ekstrakurikuler.mulai_pukul || '–' ||
+              ekstrakurikuler.selesai_pukul AS jadwal,
+              ekstrakurikuler.ruangan, ekstrakurikuler.status,
+              (SELECT COUNT(*) FROM anggota_ekskul
+               WHERE anggota_ekskul.ekstrakurikuler_id = ekstrakurikuler.id
+                 AND anggota_ekskul.status = 'aktif') AS jumlah_anggota,
+              'Data sekolah' AS jenis_data
+       FROM ekstrakurikuler
+       JOIN guru ON guru.id = ekstrakurikuler.pembina_id
+       WHERE ${conditions.join(" AND ")}
+       ORDER BY ekstrakurikuler.nama COLLATE NOCASE`,
+      ...parameters,
+    );
+  }
+
+  if (module === "spp" || module === "spp_tahunan") {
+    const conditions: string[] = [
+      "tagihan_spp.is_demo = 0",
+      "pembayaran_spp.is_demo = 0",
+    ];
+    const parameters: (string | number)[] = [];
+    if (filters.tahun !== undefined) {
+      conditions.push("substr(pembayaran_spp.tanggal, 1, 4) = ?");
+      parameters.push(String(filters.tahun));
+    }
+    if (module === "spp" && filters.bulan) {
+      conditions.push("substr(pembayaran_spp.tanggal, 6, 2) = ?");
+      parameters.push(filters.bulan);
+    }
+    if (search) {
+      conditions.push(
+        "(siswa.nama LIKE ? ESCAPE '\\' OR siswa.nis LIKE ? ESCAPE '\\' OR tagihan_spp.nama_jenis LIKE ? ESCAPE '\\')",
+      );
+      parameters.push(search, search, search);
+    }
+    const period = module === "spp"
+      ? `substr(pembayaran_spp.tanggal, 1, 4) AS tahun,
+         substr(pembayaran_spp.tanggal, 6, 2) AS bulan`
+      : `substr(pembayaran_spp.tanggal, 1, 4) AS tahun`;
+    const groupedPeriod = module === "spp"
+      ? "substr(pembayaran_spp.tanggal, 1, 7)"
+      : "substr(pembayaran_spp.tanggal, 1, 4)";
+    return plainRows(
+      database,
+      `SELECT MIN(pembayaran_spp.id) AS id, ${period},
+              COUNT(pembayaran_spp.id) AS jumlah_transaksi,
+              COUNT(DISTINCT tagihan_spp.id) AS jumlah_tagihan,
+              COUNT(DISTINCT tagihan_spp.siswa_id) AS jumlah_siswa,
+              SUM(pembayaran_spp.nominal) AS jumlah_dibayar
+       FROM pembayaran_spp
+       JOIN tagihan_spp ON tagihan_spp.id = pembayaran_spp.tagihan_id
+       JOIN siswa ON siswa.id = tagihan_spp.siswa_id
+       WHERE ${conditions.join(" AND ")}
+       GROUP BY ${groupedPeriod}
+       ORDER BY ${groupedPeriod} DESC`,
+      ...parameters,
+    );
   }
 
   if (module === "siswa") {

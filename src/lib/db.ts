@@ -11,7 +11,7 @@ type GlobalWithSiasDatabase = typeof globalThis & {
 };
 
 const globalForSias = globalThis as GlobalWithSiasDatabase;
-const currentSchemaVersion = 4;
+const currentSchemaVersion = 5;
 
 const hakAkses = [
   ["sekolah.baca", "Melihat profil sekolah"],
@@ -998,6 +998,257 @@ function migrateToVersionFour(database: DatabaseSync) {
   }
 }
 
+function migrateToVersionFive(database: DatabaseSync) {
+  database.exec("BEGIN IMMEDIATE");
+  try {
+    database.exec(`
+      CREATE TABLE ekstrakurikuler (
+        id INTEGER PRIMARY KEY,
+        nama TEXT NOT NULL UNIQUE COLLATE NOCASE,
+        deskripsi TEXT NOT NULL DEFAULT '',
+        pembina_id INTEGER NOT NULL REFERENCES guru(id) ON DELETE RESTRICT,
+        hari INTEGER NOT NULL CHECK (hari BETWEEN 0 AND 6),
+        mulai_pukul TEXT NOT NULL,
+        selesai_pukul TEXT NOT NULL,
+        ruangan TEXT,
+        status TEXT NOT NULL DEFAULT 'aktif'
+          CHECK (status IN ('aktif', 'nonaktif')),
+        is_demo INTEGER NOT NULL DEFAULT 0 CHECK (is_demo IN (0, 1)),
+        diarsipkan_pada TEXT,
+        dibuat_oleh INTEGER REFERENCES pengguna(id) ON DELETE SET NULL,
+        dibuat_pada TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        diperbarui_pada TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        CHECK (mulai_pukul < selesai_pukul)
+      );
+
+      CREATE TABLE anggota_ekskul (
+        id INTEGER PRIMARY KEY,
+        ekstrakurikuler_id INTEGER NOT NULL
+          REFERENCES ekstrakurikuler(id) ON DELETE RESTRICT,
+        siswa_id INTEGER NOT NULL REFERENCES siswa(id) ON DELETE RESTRICT,
+        mulai_pada TEXT NOT NULL,
+        selesai_pada TEXT,
+        status TEXT NOT NULL DEFAULT 'aktif'
+          CHECK (status IN ('aktif', 'nonaktif', 'keluar')),
+        dibuat_pada TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        diperbarui_pada TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        CHECK (selesai_pada IS NULL OR mulai_pada <= selesai_pada)
+      );
+
+      CREATE UNIQUE INDEX anggota_ekskul_aktif_idx
+        ON anggota_ekskul(ekstrakurikuler_id, siswa_id)
+        WHERE status = 'aktif';
+      CREATE INDEX anggota_ekskul_siswa_idx
+        ON anggota_ekskul(siswa_id, status);
+
+      CREATE TABLE jenis_tagihan_spp (
+        id INTEGER PRIMARY KEY,
+        nama TEXT NOT NULL UNIQUE COLLATE NOCASE,
+        keterangan TEXT NOT NULL DEFAULT '',
+        frekuensi TEXT NOT NULL
+          CHECK (frekuensi IN ('bulanan', 'semester', 'tahunan', 'sekali')),
+        nominal INTEGER NOT NULL CHECK (nominal > 0),
+        aktif INTEGER NOT NULL DEFAULT 1 CHECK (aktif IN (0, 1)),
+        is_demo INTEGER NOT NULL DEFAULT 0 CHECK (is_demo IN (0, 1)),
+        diarsipkan_pada TEXT,
+        dibuat_oleh INTEGER REFERENCES pengguna(id) ON DELETE SET NULL,
+        dibuat_pada TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        diperbarui_pada TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+      );
+
+      CREATE TABLE tagihan_spp (
+        id INTEGER PRIMARY KEY,
+        jenis_tagihan_id INTEGER NOT NULL
+          REFERENCES jenis_tagihan_spp(id) ON DELETE RESTRICT,
+        nama_jenis TEXT NOT NULL,
+        frekuensi TEXT NOT NULL
+          CHECK (frekuensi IN ('bulanan', 'semester', 'tahunan', 'sekali')),
+        siswa_id INTEGER NOT NULL REFERENCES siswa(id) ON DELETE RESTRICT,
+        periode TEXT NOT NULL,
+        jatuh_tempo TEXT NOT NULL,
+        nominal INTEGER NOT NULL CHECK (nominal > 0),
+        is_demo INTEGER NOT NULL DEFAULT 0 CHECK (is_demo IN (0, 1)),
+        diarsipkan_pada TEXT,
+        dibuat_oleh INTEGER REFERENCES pengguna(id) ON DELETE SET NULL,
+        dibuat_pada TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        diperbarui_pada TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        UNIQUE (jenis_tagihan_id, siswa_id, periode)
+      );
+
+      CREATE INDEX tagihan_spp_periode_idx
+        ON tagihan_spp(periode, diarsipkan_pada);
+      CREATE INDEX tagihan_spp_siswa_idx
+        ON tagihan_spp(siswa_id, jatuh_tempo);
+
+      CREATE TABLE pembayaran_spp (
+        id INTEGER PRIMARY KEY,
+        tagihan_id INTEGER NOT NULL
+          REFERENCES tagihan_spp(id) ON DELETE RESTRICT,
+        tanggal TEXT NOT NULL,
+        nominal INTEGER NOT NULL CHECK (nominal > 0),
+        metode TEXT NOT NULL CHECK (metode IN ('tunai', 'transfer', 'lainnya')),
+        referensi TEXT,
+        catatan TEXT,
+        is_demo INTEGER NOT NULL DEFAULT 0 CHECK (is_demo IN (0, 1)),
+        dicatat_oleh INTEGER REFERENCES pengguna(id) ON DELETE SET NULL,
+        dibuat_pada TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+      );
+
+      CREATE INDEX pembayaran_spp_tagihan_idx
+        ON pembayaran_spp(tagihan_id, tanggal);
+      CREATE INDEX pembayaran_spp_tanggal_idx
+        ON pembayaran_spp(tanggal, is_demo);
+
+      CREATE TABLE surat_arsip (
+        id INTEGER PRIMARY KEY,
+        jenis TEXT NOT NULL
+          CHECK (jenis IN ('surat_masuk', 'surat_keluar', 'arsip')),
+        kategori TEXT NOT NULL,
+        nomor_surat TEXT,
+        judul TEXT NOT NULL,
+        tanggal_surat TEXT NOT NULL,
+        pihak_terkait TEXT NOT NULL DEFAULT '',
+        deskripsi TEXT NOT NULL DEFAULT '',
+        nama_asli TEXT NOT NULL,
+        nama_file TEXT NOT NULL UNIQUE,
+        mime_type TEXT NOT NULL
+          CHECK (mime_type IN ('application/pdf', 'image/jpeg', 'image/png')),
+        ukuran INTEGER NOT NULL CHECK (ukuran > 0),
+        is_demo INTEGER NOT NULL DEFAULT 0 CHECK (is_demo IN (0, 1)),
+        diarsipkan_pada TEXT,
+        dibuat_oleh INTEGER REFERENCES pengguna(id) ON DELETE SET NULL,
+        dibuat_pada TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        diperbarui_pada TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+      );
+
+      CREATE INDEX surat_arsip_tanggal_idx
+        ON surat_arsip(tanggal_surat, jenis, diarsipkan_pada);
+    `);
+
+    const permissions = [
+      ["ekstrakurikuler.baca", "Melihat kegiatan ekstrakurikuler"],
+      ["ekstrakurikuler.ubah", "Mengelola kegiatan dan anggota ekstrakurikuler"],
+      ["spp.baca", "Melihat tagihan dan pembayaran SPP"],
+      ["spp.ubah", "Mengelola jenis tagihan dan tagihan SPP"],
+      ["spp.bayar", "Mencatat pembayaran SPP"],
+      ["surat_arsip.baca", "Melihat surat dan arsip administrasi"],
+      ["surat_arsip.ubah", "Mengelola surat dan arsip administrasi"],
+    ] as const;
+    const insertPermission = database.prepare(
+      "INSERT INTO izin (kode, nama) VALUES (?, ?)",
+    );
+    for (const permission of permissions) {
+      insertPermission.run(...permission);
+    }
+
+    const roleId = (code: string) => {
+      const row = database
+        .prepare("SELECT id FROM peran WHERE kode = ?")
+        .get(code);
+      if (typeof row?.id !== "number") {
+        throw new Error(`Peran ${code} tidak ditemukan saat migrasi administrasi.`);
+      }
+      return row.id;
+    };
+    const permissionId = (code: string) => {
+      const row = database
+        .prepare("SELECT id FROM izin WHERE kode = ?")
+        .get(code);
+      if (typeof row?.id !== "number") {
+        throw new Error(`Izin ${code} tidak ditemukan saat migrasi administrasi.`);
+      }
+      return row.id;
+    };
+    const roles = {
+      administrator: roleId("administrator"),
+      operator: roleId("operator"),
+      bendahara: roleId("bendahara"),
+      kepalaSekolah: roleId("kepala_sekolah"),
+    };
+    const grant = database.prepare(
+      "INSERT INTO peran_izin (peran_id, izin_id) VALUES (?, ?)",
+    );
+    for (const [code] of permissions) {
+      const id = permissionId(code);
+      grant.run(roles.administrator, id);
+      if (code.startsWith("ekstrakurikuler.") || code.startsWith("surat_arsip.")) {
+        if (code.endsWith(".baca")) grant.run(roles.kepalaSekolah, id);
+        grant.run(roles.operator, id);
+      }
+      if (code.startsWith("spp.")) {
+        if (code === "spp.baca") grant.run(roles.kepalaSekolah, id);
+        grant.run(roles.bendahara, id);
+      }
+    }
+
+    const demoYear = database
+      .prepare(
+        "SELECT id FROM tahun_ajaran WHERE is_demo = 1 ORDER BY id LIMIT 1",
+      )
+      .get();
+    const demoTeacher = database
+      .prepare("SELECT id FROM guru WHERE is_demo = 1 ORDER BY id LIMIT 1")
+      .get();
+    const demoStudent = database
+      .prepare("SELECT id FROM siswa WHERE is_demo = 1 ORDER BY id LIMIT 1")
+      .get();
+    if (
+      typeof demoYear?.id !== "number" ||
+      typeof demoTeacher?.id !== "number" ||
+      typeof demoStudent?.id !== "number"
+    ) {
+      throw new Error("Data contoh administrasi tidak lengkap untuk migrasi.");
+    }
+
+    const activity = database
+      .prepare(
+        `INSERT INTO ekstrakurikuler
+           (nama, deskripsi, pembina_id, hari, mulai_pukul, selesai_pukul,
+            ruangan, is_demo)
+         VALUES ('Pramuka Demo', 'Kegiatan contoh SIAS.', ?, 5,
+                 '14:00', '15:30', 'Lapangan', 1)`,
+      )
+      .run(demoTeacher.id);
+    database
+      .prepare(
+        `INSERT INTO anggota_ekskul
+           (ekstrakurikuler_id, siswa_id, mulai_pada, status)
+         VALUES (?, ?, '2026-07-01', 'aktif')`,
+      )
+      .run(Number(activity.lastInsertRowid), demoStudent.id);
+
+    const fee = database
+      .prepare(
+        `INSERT INTO jenis_tagihan_spp
+           (nama, keterangan, frekuensi, nominal, is_demo)
+         VALUES ('SPP Demo', 'Contoh tagihan bulanan.', 'bulanan', 250000, 1)`,
+      )
+      .run();
+    const invoice = database
+      .prepare(
+        `INSERT INTO tagihan_spp
+           (jenis_tagihan_id, nama_jenis, frekuensi, siswa_id, periode,
+            jatuh_tempo, nominal, is_demo)
+         VALUES (?, 'SPP Demo', 'bulanan', ?, '2026-12',
+                 '2026-12-10', 250000, 1)`,
+      )
+      .run(Number(fee.lastInsertRowid), demoStudent.id);
+    database
+      .prepare(
+        `INSERT INTO pembayaran_spp
+           (tagihan_id, tanggal, nominal, metode, catatan, is_demo)
+         VALUES (?, '2026-12-02', 100000, 'tunai', 'Contoh cicilan demo.', 1)`,
+      )
+      .run(Number(invoice.lastInsertRowid));
+
+    database.exec("PRAGMA user_version = 5");
+    database.exec("COMMIT");
+  } catch (error) {
+    database.exec("ROLLBACK");
+    throw error;
+  }
+}
+
 async function initializeDatabase() {
   const dataDirectory = path.join(process.cwd(), "data");
   await mkdir(dataDirectory, { recursive: true });
@@ -1032,6 +1283,11 @@ async function initializeDatabase() {
 
   if (schemaVersion === 3) {
     migrateToVersionFour(database);
+    schemaVersion = 4;
+  }
+
+  if (schemaVersion === 4) {
+    migrateToVersionFive(database);
   }
 
   return database;

@@ -19,14 +19,22 @@ function parseFilters(url: URL) {
   const gender = url.searchParams.get("jenis_kelamin") ?? undefined;
   const rawGrade = url.searchParams.get("tingkat");
   const grade = rawGrade === null || rawGrade === "" ? undefined : Number(rawGrade);
+  const rawYear = url.searchParams.get("tahun");
+  const year = rawYear === null || rawYear === "" ? undefined : Number(rawYear);
+  const month = url.searchParams.get("bulan") ?? undefined;
   if (grade !== undefined && (!Number.isSafeInteger(grade) || grade < 1 || grade > 12)) {
     throw new RangeError("Filter tingkat kelas tidak valid.");
+  }
+  if (year !== undefined && !Number.isSafeInteger(year)) {
+    throw new RangeError("Filter tahun tidak valid.");
   }
   return {
     cari: search,
     status,
     jenisKelamin: gender,
     tingkat: grade,
+    tahun: year,
+    bulan: month,
   };
 }
 

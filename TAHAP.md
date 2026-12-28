@@ -3,7 +3,7 @@
 **Produk:** Sistem Informasi Administrasi Sekolah (SIAS)  
 **Versi roadmap:** 1.0  
 **Acuan utama:** `PRD.md`  
-**Status:** Tahap 1–5 selesai; Tahap 6 belum dimulai
+**Status:** Tahap 1–6 selesai; Tahap 7 berikutnya
 
 ---
 
@@ -339,34 +339,40 @@ Melengkapi modul kegiatan dan administrasi pendukung sekolah.
 ### Pekerjaan
 
 **Ekstrakurikuler**
-- [ ] Data kegiatan.
-- [ ] Data pembina.
-- [ ] Jadwal kegiatan.
-- [ ] Anggota kegiatan.
-- [ ] Jumlah anggota dan status keanggotaan.
+- [x] Data kegiatan.
+- [x] Data pembina.
+- [x] Jadwal kegiatan.
+- [x] Anggota kegiatan.
+- [x] Jumlah anggota dan status keanggotaan.
 
 **SPP**
-- [ ] Pengaturan jenis/periode tagihan.
-- [ ] Pembuatan tagihan siswa.
-- [ ] Pencatatan pembayaran manual.
-- [ ] Riwayat pembayaran per siswa.
-- [ ] Status lunas/belum lunas.
-- [ ] Rekap pembayaran per bulan dan tahun.
-- [ ] Laporan pembayaran.
+- [x] Pengaturan jenis/periode tagihan.
+- [x] Pembuatan tagihan siswa.
+- [x] Pencatatan pembayaran manual.
+- [x] Riwayat pembayaran per siswa.
+- [x] Status lunas/belum lunas.
+- [x] Rekap pembayaran per bulan dan tahun.
+- [x] Laporan pembayaran.
 
 **Surat dan arsip**
-- [ ] Pencatatan surat.
-- [ ] Kategori arsip.
-- [ ] Metadata dokumen.
-- [ ] Unggah dan unduh dokumen sesuai hak akses.
+- [x] Pencatatan surat.
+- [x] Kategori arsip.
+- [x] Metadata dokumen.
+- [x] Unggah dan unduh dokumen sesuai hak akses.
 
 ### Kriteria selesai
 
-- [ ] Data ekstrakurikuler dan anggotanya dapat dikelola.
-- [ ] Tagihan dan pembayaran SPP tercatat.
-- [ ] Riwayat transaksi tidak hilang ketika data terkait diarsipkan.
-- [ ] Laporan SPP sesuai dengan transaksi yang tercatat.
-- [ ] Dokumen hanya dapat diakses pengguna berwenang.
+- [x] Data ekstrakurikuler dan anggotanya dapat dikelola.
+- [x] Tagihan dan pembayaran SPP tercatat.
+- [x] Riwayat transaksi tidak hilang ketika data terkait diarsipkan.
+- [x] Laporan SPP sesuai dengan transaksi yang tercatat.
+- [x] Dokumen hanya dapat diakses pengguna berwenang.
+
+**Catatan status:** Cicilan pembayaran SPP diperbolehkan dan pembayaran
+melebihi sisa tagihan ditolak. Dokumen surat/arsip disimpan di direktori privat
+dan diakses melalui API berizin; data demo dikecualikan dari statistik dan
+laporan administrasi. Rekap SPP bulanan dan tahunan mengikuti tanggal transaksi
+pembayaran; mengarsipkan tagihan tidak menghapus riwayat pembayarannya.
 
 ---
 

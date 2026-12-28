@@ -22,10 +22,17 @@ export type DashboardAgenda = {
   selesaiPada: string;
 };
 
+export type SppDashboardSummary = {
+  pembayaranBulanIni: number;
+  tagihanBelumLunas: number;
+  tunggakan: number;
+};
+
 export type DashboardSummary = {
   metrics: DashboardMetric[];
   gender: StudentGenderSummary | null;
   agenda: DashboardAgenda[] | null;
+  spp: SppDashboardSummary | null;
 };
 
 function count(database: DatabaseSync, query: string) {
@@ -43,6 +50,7 @@ export function getDashboardSummary(
   const metrics: DashboardMetric[] = [];
   let gender: StudentGenderSummary | null = null;
   let agenda: DashboardAgenda[] | null = null;
+  let spp: SppDashboardSummary | null = null;
 
   if (user.izin.includes("siswa.baca")) {
     const jumlah = count(
@@ -105,6 +113,61 @@ export function getDashboardSummary(
     });
   }
 
+  if (user.izin.includes("ekstrakurikuler.baca")) {
+    const jumlah = count(
+      database,
+      `SELECT COUNT(*) AS jumlah FROM ekstrakurikuler
+       WHERE diarsipkan_pada IS NULL AND is_demo = 0`,
+    );
+    metrics.push({
+      label: "Ekstrakurikuler",
+      value: jumlah,
+      description:
+        jumlah === 0
+          ? "Belum ada kegiatan ekstrakurikuler sekolah."
+            : "Tidak termasuk data demo atau arsip.",
+    });
+  }
+
+  if (user.izin.includes("spp.baca")) {
+    const payments = database
+      .prepare(
+        `SELECT COALESCE(SUM(pembayaran_spp.nominal), 0) AS dibayar
+         FROM pembayaran_spp
+         JOIN tagihan_spp ON tagihan_spp.id = pembayaran_spp.tagihan_id
+         WHERE pembayaran_spp.is_demo = 0 AND tagihan_spp.is_demo = 0
+           AND substr(pembayaran_spp.tanggal, 1, 7) = strftime('%Y-%m', 'now')`,
+      )
+      .get();
+    const unpaid = database
+      .prepare(
+        `SELECT COUNT(*) AS jumlah,
+                COALESCE(SUM(CASE WHEN jatuh_tempo < date('now')
+                                  THEN sisa ELSE 0 END), 0) AS tunggakan
+         FROM (
+           SELECT tagihan_spp.id, tagihan_spp.jatuh_tempo,
+                  MAX(tagihan_spp.nominal - COALESCE(SUM(pembayaran_spp.nominal), 0), 0) AS sisa
+           FROM tagihan_spp
+           LEFT JOIN pembayaran_spp
+             ON pembayaran_spp.tagihan_id = tagihan_spp.id
+            AND pembayaran_spp.is_demo = 0
+           WHERE tagihan_spp.is_demo = 0
+             AND tagihan_spp.diarsipkan_pada IS NULL
+           GROUP BY tagihan_spp.id
+           HAVING sisa > 0
+         )`,
+      )
+      .get();
+    if (typeof payments?.dibayar !== "number" || typeof unpaid?.jumlah !== "number") {
+      throw new Error("The SPP dashboard query returned invalid summary data.");
+    }
+    spp = {
+      pembayaranBulanIni: payments.dibayar,
+      tagihanBelumLunas: unpaid.jumlah,
+      tunggakan: Number(unpaid.tunggakan ?? 0),
+    };
+  }
+
   if (user.izin.includes("spmb.baca")) {
     const applicants = database
       .prepare(
@@ -161,5 +224,5 @@ export function getDashboardSummary(
       });
   }
 
-  return { metrics, gender, agenda };
+  return { metrics, gender, agenda, spp };
 }
